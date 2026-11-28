@@ -480,7 +480,7 @@ void GameDraw(RBHead *h)
 		RBNum(extra, n[3]);
 		strcat(extra, "K)");
 	}
-	RBDrawPanel(h, &panel, "Checkers", extra);
+	RBDrawPanel(h, &panel, "Checkers", extra, 0);
 	if (!h->over)
 		Swatch(h->turn, panel.right - 10, panel.top + 11);
 }

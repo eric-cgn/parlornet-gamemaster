@@ -10,7 +10,7 @@ data 'PROC' (128, "Five in a Row", locked) {
 
 resource 'GMRZ' (128) {
 	13, "Five in a Row", 0, "", 11, "MIT license", 25, "Five in a Row [ParlorNet]",
-	0x0111, 0x0100, 0x0100, 0x0100,
+	0x0112, 0x0100, 0x0100, 0x0100,
 	30000, 2000,
 	0x00, 0, 0
 };
@@ -22,7 +22,7 @@ resource 'DITL' (128, purgeable) {
 };
 
 resource 'vers' (1) {
-	0x01, 0x11, release, 0x00, verUS,
-	"1.1.1",
-	"1.1.1, MIT license"
+	0x01, 0x12, release, 0x00, verUS,
+	"1.1.2",
+	"1.1.2, MIT license"
 };

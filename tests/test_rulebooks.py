@@ -20,9 +20,9 @@ CREDITS = (b"Eric", b"Claude", b"Anthropic", b"Credits", b"Thaller")
 
 # The versions the ParlorNet server's GameMaster extension is known to work with (README, "The ParlorNet server
 # they work with"): a change here goes with a change there.
-GAME_VERSION, GAME_GMRZ, GAME_OLDEST = "1.1.1", "0x0111", "0x0100"
-GRIDWORDS_VERSION, GRIDWORDS_GMRZ = "1.2.0", "0x0120"
-LOBBY_VERSION, INSTALLER_VERSION = "0.6", "1.6"
+GAME_VERSION, GAME_GMRZ, GAME_OLDEST = "1.1.2", "0x0112", "0x0100"
+GRIDWORDS_VERSION, GRIDWORDS_GMRZ = "1.2.1", "0x0121"
+LOBBY_VERSION, INSTALLER_VERSION = "0.6", "1.7"
 
 # slug: the downloads' name; name: the file on the Mac; folder: under rulebooks/; stem: its .r file; rb_id: its
 # GMRZ ID string; version and gmrz: its version as the vers and GMRZ resources give it.
@@ -120,6 +120,47 @@ class Sources(unittest.TestCase):
         self.assertIn("detect = GameMaster\nrequire = GameMaster", ini)
         for f in ("rb.c", "rb.h", "rulebook.h", "GMRZ.r"):
             self.assertTrue(os.path.isfile(os.path.join(ROOT, "rulebooks", "common", f)), f)
+
+    def test_the_buttons(self):
+        """The usual next step is the default button, which Return presses, only when it is safe: Roll, Done once
+        nothing more can be played, Play once tiles are placed, and Fire. Resign, Offer draw and Double are small
+        buttons and never the default, and Resign asks for a second click. The rulebooks' tests cannot run the
+        code, so they check it in the sources."""
+        rb = read("rulebooks", "common", "rb.c")
+        h = read("rulebooks", "common", "rb.h")
+        self.assertIn("enum { kRBPush = 0, kRBDefault = 1, kRBSmall = 2, kRBDim = 4,", h)
+        buttons = rb[rb.index("static Boolean Buttons(RBHead *h)"):rb.index("void RBDrawPanel(")]
+        self.assertIn("gButtonLook[0] = gButtonLook[1] = kRBSmall;", buttons)
+        self.assertNotIn("kRBDefault", buttons)
+        self.assertIn('RBNote(h, "Click Resign again to resign.");', rb)
+        # where each game uses the default look, and what Return does
+        defaults = {}
+        for r in RULEBOOKS:
+            src = read("rulebooks", r.folder, "src", r.folder + ".c")
+            defaults[r.folder] = src.count("kRBDefault")
+            key = src[src.index("void GameKey"):] if "void GameKey" in src else ""
+            key = key[:key.index("\n}\n")] if key else ""
+            if r.folder in ("checkers", "mancala", "fiveinarow", "rummytile"):
+                self.assertEqual(defaults[r.folder], 0, r.folder)
+                self.assertNotIn("'\\r'", key, r.folder)
+        bg = read("rulebooks", "backgammon", "src", "backgammon.c")
+        self.assertIn('label[bMain] = "Roll";\n\t\tlook[bMain] = kRBDefault;', bg)
+        self.assertIn('label[bMain] = "Done";\n\t\tlook[bMain] = n ? kRBDim : kRBDefault;', bg)
+        self.assertIn('label[bDouble] = g->may[g->h.local] ? "Double" : NULL;', bg)
+        self.assertIn("look[bDouble] = look[bHome] = kRBSmall;", bg)
+        default = bg[bg.index("static void Default(RBHead *h)"):bg.index("void GameKey")]
+        self.assertIn("if (!label[bMain] || look[bMain] != kRBDefault)\n\t\treturn;", default)
+        key = bg[bg.index("void GameKey"):]
+        self.assertIn("else if (ch == '\\r' || ch == 3)\n\t\tDefault(h);", key)
+        act = bg[bg.index("static void Act(RBHead *h, short i)"):bg.index("static void Default(")]
+        self.assertIn("if (!label[i] || (look[i] & kRBDim))\n\t\treturn;", act)
+        gw = read("rulebooks", "gridwords", "src", "gridwords.c")
+        self.assertIn("g->placedN ? kRBDefault : kRBDim);", gw)
+        self.assertIn("if (ch == '\\r' || ch == 3) {          /* Play, when it is the default button */\n"
+                      "\t\tif (g->placedN) {", gw)
+        cf = read("rulebooks", "cannonfire", "src", "cannonfire.c")
+        self.assertIn('DrawButton(bFire, mine ? "Fire" : NULL, 8, kBase + 56, 66, kRBDefault);', cf)
+        self.assertEqual(defaults["cannonfire"], 2)
 
     def test_the_installer(self):
         """The installer's version in its INI, its Get Info text and its first screen agree."""

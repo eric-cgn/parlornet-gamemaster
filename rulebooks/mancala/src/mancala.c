@@ -280,7 +280,7 @@ void GameDraw(RBHead *h)
 	RBNum(extra, g->b[6]);
 	strcat(extra, ", North ");
 	RBNum(extra, g->b[13]);
-	RBDrawPanel(h, &panel, "Mancala", extra);
+	RBDrawPanel(h, &panel, "Mancala", extra, 0);
 }
 
 void GameClick(RBHead *h, Point pt)

@@ -46,6 +46,7 @@ typedef struct {
 
 static const Pattern kEarth = { { 0x88, 0x22, 0x88, 0x22, 0x88, 0x22, 0x88, 0x22 } };
 static Rect gButtonRect[kButtons];
+static short gButtonLook[kButtons];
 
 long GameSize(void)
 {
@@ -199,18 +200,15 @@ static short Y(short height)
 	return kBase - 2 * height;
 }
 
-static void DrawButton(short i, const char *label, short x, short y, short wd)
+static void DrawButton(short i, const char *label, short x, short y, short wd, short look)
 {
 	SetRect(&gButtonRect[i], x, y, x + wd, y + 18);
+	gButtonLook[i] = look;
 	if (!label) {
 		gButtonRect[i].right = gButtonRect[i].left;
 		return;
 	}
-	RBChrome();
-	FrameRoundRect(&gButtonRect[i], 10, 10);
-	MoveTo((gButtonRect[i].left + gButtonRect[i].right - TextWidth((Ptr)label, 0, strlen(label))) / 2, y + 13);
-	RBText(label);
-	RBBody();
+	RBButton(&gButtonRect[i], label, look);
 }
 
 /* the gun's end from a tank on column x, for an angle and a power */
@@ -292,17 +290,19 @@ void GameDraw(RBHead *h)
 	RBNum(t, g->power);
 	MoveTo(kLeft, kBase + 42);
 	RBText(t);
-	DrawButton(bAm5, mine ? "+5" : NULL, 74, kBase + 6, 36);
-	DrawButton(bAm1, mine ? "+1" : NULL, 114, kBase + 6, 36);
-	DrawButton(bAp1, mine ? "-1" : NULL, 154, kBase + 6, 36);
-	DrawButton(bAp5, mine ? "-5" : NULL, 194, kBase + 6, 36);
-	DrawButton(bPm5, mine ? "-5" : NULL, 74, kBase + 28, 36);
-	DrawButton(bPm1, mine ? "-1" : NULL, 114, kBase + 28, 36);
-	DrawButton(bPp1, mine ? "+1" : NULL, 154, kBase + 28, 36);
-	DrawButton(bPp5, mine ? "+5" : NULL, 194, kBase + 28, 36);
-	DrawButton(bFire, mine ? "Fire" : NULL, 4, kBase + 54, 70);
-	DrawButton(bLeft, mine && !g->moved && g->moves[h->local] ? "Drive left" : NULL, 80, kBase + 54, 90);
-	DrawButton(bRight, mine && !g->moved && g->moves[h->local] ? "Drive right" : NULL, 176, kBase + 54, 90);
+	DrawButton(bAm5, mine ? "+5" : NULL, 74, kBase + 6, 36, kRBPush);
+	DrawButton(bAm1, mine ? "+1" : NULL, 114, kBase + 6, 36, kRBPush);
+	DrawButton(bAp1, mine ? "-1" : NULL, 154, kBase + 6, 36, kRBPush);
+	DrawButton(bAp5, mine ? "-5" : NULL, 194, kBase + 6, 36, kRBPush);
+	DrawButton(bPm5, mine ? "-5" : NULL, 74, kBase + 28, 36, kRBPush);
+	DrawButton(bPm1, mine ? "-1" : NULL, 114, kBase + 28, 36, kRBPush);
+	DrawButton(bPp1, mine ? "+1" : NULL, 154, kBase + 28, 36, kRBPush);
+	DrawButton(bPp5, mine ? "+5" : NULL, 194, kBase + 28, 36, kRBPush);
+	/* Fire is the default button, which Return presses: the shot is the turn */
+	DrawButton(bFire, mine ? "Fire" : NULL, 8, kBase + 56, 66, kRBDefault);
+	DrawButton(bLeft, mine && !g->moved && g->moves[h->local] ? "Drive left" : NULL, 84, kBase + 56, 90, kRBPush);
+	DrawButton(bRight, mine && !g->moved && g->moves[h->local] ? "Drive right" : NULL, 180, kBase + 56, 90,
+		kRBPush);
 	if (mine) {
 		MoveTo(kLeft, kBase + 92);
 		RBText("Arrow keys aim: left and right the angle, up and down the power; Return fires.");
@@ -318,7 +318,7 @@ void GameDraw(RBHead *h)
 		RBNum(extra, g->wind);
 		strcat(extra, g->wind > 0 ? " to the right." : g->wind < 0 ? " to the left." : ".");
 	}
-	RBDrawPanel(h, &panel, "Cannon Fire", extra);
+	RBDrawPanel(h, &panel, "Cannon Fire", extra, 0);
 }
 
 /* ---- aiming and firing --------------------------------------------------------------------------- */
@@ -376,16 +376,10 @@ void GameClick(RBHead *h, Point pt)
 	Cannon *g = (Cannon *)h;
 	static const signed char da[8] = { 5, 1, -1, -5, 0, 0, 0, 0 }, dp[8] = { 0, 0, 0, 0, -5, -1, 1, 5 };
 	short i;
-	Rect r;
 
 	for (i = 0; i < kButtons; i++)
 		if (gButtonRect[i].right > gButtonRect[i].left && PtInRect(pt, &gButtonRect[i])) {
-			r = gButtonRect[i];
-			InvertRoundRect(&r, 10, 10);
-			while (StillDown())
-				;
-			InvertRoundRect(&r, 10, 10);
-			if (!Ready(h))
+			if (!RBTrack(&gButtonRect[i], gButtonLook[i]) || !Ready(h))
 				return;
 			if (i < 8)
 				Aim(g, da[i], dp[i]);
@@ -413,6 +407,8 @@ void GameKey(RBHead *h, short ch)
 		Aim(g, 0, 1);
 	else if (ch == 31)
 		Aim(g, 0, -1);
-	else if (ch == '\r' || ch == 3)
+	else if (ch == '\r' || ch == 3) {
+		RBFlash(&gButtonRect[bFire], kRBDefault);
 		Fire(h);
+	}
 }

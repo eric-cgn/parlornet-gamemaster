@@ -298,11 +298,7 @@ static void DrawButton(short i, const char *label, short x, short y)
 		gButtonRect[i].right = gButtonRect[i].left;
 		return;
 	}
-	RBChrome();
-	FrameRoundRect(&gButtonRect[i], 10, 10);
-	MoveTo((gButtonRect[i].left + gButtonRect[i].right - TextWidth((Ptr)label, 0, strlen(label))) / 2, y + 13);
-	RBText(label);
-	RBBody();
+	RBButton(&gButtonRect[i], label, kRBPush);
 }
 
 void GameDraw(RBHead *h)
@@ -369,7 +365,7 @@ void GameDraw(RBHead *h)
 			strcmp(g->tpCode, "meld") == 0 ? ": a first meld needs 30." :
 			strcmp(g->tpCode, "joker") == 0 ? ": a joker needs its tile." : ".");
 	}
-	RBDrawPanel(h, &panel, "Rummy Tile", extra);
+	RBDrawPanel(h, &panel, "Rummy Tile", extra, 0);
 	y = kRackTop + 2 * (kTH + 3) + 2;
 	if (mine) {
 		DrawButton(bNew, "New set", 4, y);
@@ -444,12 +440,7 @@ void GameClick(RBHead *h, Point pt)
 
 	for (i = 0; i < kButtons; i++)
 		if (gButtonRect[i].right > gButtonRect[i].left && PtInRect(pt, &gButtonRect[i])) {
-			r = gButtonRect[i];
-			InvertRoundRect(&r, 10, 10);
-			while (StillDown())
-				;
-			InvertRoundRect(&r, 10, 10);
-			if (!Ready(h))
+			if (!RBTrack(&gButtonRect[i], kRBPush) || !Ready(h))
 				return;
 			if (i == bUndo) {
 				GameClear(h);
