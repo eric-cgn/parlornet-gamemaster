@@ -55,13 +55,13 @@ build() {   # build <source folder> <build name> <file name> <release date>
 }
 
 build rulebooks/parlornet parlornet-rulebook ParlorNet 2026-11-27
-build rulebooks/checkers checkers-rulebook "Checkers" 2026-11-22
-build rulebooks/mancala mancala-rulebook "Mancala" 2026-11-22
-build rulebooks/fiveinarow fiveinarow-rulebook "Five in a Row" 2026-11-22
-build rulebooks/gridwords gridwords-rulebook "Grid Words" 2026-11-27
-build rulebooks/rummytile rummytile-rulebook "Rummy Tile" 2026-11-22
-build rulebooks/cannonfire cannonfire-rulebook "Cannon Fire" 2026-11-22
-build rulebooks/backgammon backgammon-rulebook "Backgammon" 2026-11-24
+build rulebooks/checkers checkers-rulebook "Checkers" 2026-11-28
+build rulebooks/mancala mancala-rulebook "Mancala" 2026-11-28
+build rulebooks/fiveinarow fiveinarow-rulebook "Five in a Row" 2026-11-28
+build rulebooks/gridwords gridwords-rulebook "Grid Words" 2026-11-28
+build rulebooks/rummytile rummytile-rulebook "Rummy Tile" 2026-11-28
+build rulebooks/cannonfire cannonfire-rulebook "Cannon Fire" 2026-11-28
+build rulebooks/backgammon backgammon-rulebook "Backgammon" 2026-11-28
 
 stage="$OUT/rulebooks-installer"
 rm -rf "$stage"
@@ -76,7 +76,7 @@ cp "$OUT/rummytile-rulebook.bin" "$stage/Rummy Tile.bin"
 cp "$OUT/cannonfire-rulebook.bin" "$stage/Cannon Fire.bin"
 cp "$OUT/backgammon-rulebook.bin" "$stage/Backgammon.bin"
 # the release date, for an installer that comes out the same on every build
-DAY=2026-11-26
+DAY=2026-11-28
 INSTALLER=parlornet-rulebooks-installer
 SOURCE_DATE_EPOCH=$(python3 -c "import datetime; print(int(datetime.datetime.strptime('$DAY 12', '%Y-%m-%d %H').replace(tzinfo=datetime.timezone.utc).timestamp()))") \
 	"$EUP" build "$stage/rulebooks.ini" -o "$OUT"

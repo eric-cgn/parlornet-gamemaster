@@ -8,7 +8,7 @@ A Mac Plus or later with System 6.0 or later and GameMaster 1.0.0. It draws in b
 
 ## Playing
 
-Black moves first. Each player's own pieces are drawn at the bottom of the board. Click a piece, then the square it moves to. For a line of jumps, click each square it lands on; clicking the piece again lets it go. A capture is compulsory, a line of jumps goes on to its end, and a man that reaches the far row is crowned and ends the move there. A side with no piece or no move loses, and forty moves each with no capture and no man moving is a draw. The last move played is framed. **Offer draw** and **Resign** are beside the board when the game is connected; Resign asks for a second click.
+Black moves first. Each player's own pieces are drawn at the bottom of the board. Click a piece, then the square it moves to. For a line of jumps, click each square it lands on; clicking the piece again lets it go. A capture is compulsory, a line of jumps goes on to its end, and a man that reaches the far row is crowned and ends the move there. A side with no piece or no move loses, and forty moves each with no capture and no man moving is a draw. The last move played is framed. **Offer draw** and **Resign** are small buttons at the bottom of the panel beside the board when the game is connected. Resign is on the right, and it asks for a second click.
 
 A game on one Mac, not connected, lets the two players take turns at it.
 

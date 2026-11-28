@@ -8,7 +8,7 @@ A Mac Plus or later with System 6.0 or later and GameMaster 1.0.0. It draws in b
 
 ## Playing
 
-Black moves first, and the players take turns, one stone each, on the points where the lines cross. Click a free point to play there. A line of five or more of your stones, across, down or diagonally, wins; a full board with no such line is a draw. The last stone is marked with a dot, and the winning line is struck through. **Resign** is beside the board when the game is connected and asks for a second click.
+Black moves first, and the players take turns, one stone each, on the points where the lines cross. Click a free point to play there. A line of five or more of your stones, across, down or diagonally, wins; a full board with no such line is a draw. The last stone is marked with a dot, and the winning line is struck through. **Resign** is a small button at the bottom of the panel beside the board when the game is connected, and it asks for a second click.
 
 A game on one Mac, not connected, lets the two players take turns at it.
 

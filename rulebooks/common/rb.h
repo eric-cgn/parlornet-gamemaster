@@ -103,8 +103,22 @@ short RBMover(RBHead *h);                      /* the seat that clicks play for 
 short RBBottom(RBHead *h);                     /* the seat drawn nearest the player */
 void RBNote(RBHead *h, const char *text);
 /* The panel: the game's name, who plays what, whose turn, extra (a line of the game's own), the note and the
-   buttons, in r. */
-void RBDrawPanel(RBHead *h, const Rect *r, const char *title, const char *extra);
+   buttons, in r. The text stops room pixels higher than it must, which leaves room for the game's own buttons
+   above the panel's. The panel's own buttons are small ones in a row along its bottom: Offer draw on the left,
+   when the game has draws, and Resign on the right. An offer of a draw replaces them with Accept draw and
+   Decline, which are ordinary buttons. */
+void RBDrawPanel(RBHead *h, const Rect *r, const char *title, const char *extra, short room);
+
+/* Buttons as the Macintosh draws them. An ordinary button (kRBPush) is in the system font. The default button
+   (kRBDefault) has the heavy outline around it, 4 pixels outside r, and Return or Enter presses it, so a game
+   makes a button the default only when it is the one safe, obvious next step. A small button (kRBSmall) is in
+   Geneva 9, for actions seldom taken, such as Resign. A dimmed button (kRBDim, with any of the others) cannot be
+   pressed now. */
+enum { kRBPush = 0, kRBDefault = 1, kRBSmall = 2, kRBDim = 4, kRBSmallHeight = 15 };
+void RBButton(const Rect *r, const char *label, short look);
+short RBButtonWidth(const char *label, short look);   /* the width a button needs for its label */
+Boolean RBTrack(const Rect *r, short look);   /* a press in the button, followed: true if it ends in the button */
+void RBFlash(const Rect *r, short look);      /* the button flashes, as when Return presses the default button */
 void RBText(const char *s);
 void RBBody(void);
 void RBChrome(void);

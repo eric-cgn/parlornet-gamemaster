@@ -67,6 +67,7 @@ typedef struct {
 static const Pattern kTL = { { 0x88, 0x22, 0x88, 0x22, 0x88, 0x22, 0x88, 0x22 } };
 
 static Rect gButtonRect[kButtons];
+static short gButtonLook[kButtons];
 
 long GameSize(void)
 {
@@ -343,18 +344,15 @@ static void Letter(const Rect *r, char c, Boolean big)
 	RBBody();
 }
 
-static void DrawButton(short i, const char *label, short x, short y)
+static void DrawButton(short i, const char *label, short x, short y, short look)
 {
-	SetRect(&gButtonRect[i], x, y, x + 88, y + 18);
+	SetRect(&gButtonRect[i], x, y, x + 84, y + 18);
+	gButtonLook[i] = look;
 	if (!label) {
 		gButtonRect[i].right = gButtonRect[i].left;
 		return;
 	}
-	RBChrome();
-	FrameRoundRect(&gButtonRect[i], 10, 10);
-	MoveTo((gButtonRect[i].left + gButtonRect[i].right - TextWidth((Ptr)label, 0, strlen(label))) / 2, y + 13);
-	RBText(label);
-	RBBody();
+	RBButton(&gButtonRect[i], label, look);
 }
 
 static Boolean Used(Grid *g, short slot)
@@ -434,7 +432,7 @@ void GameDraw(RBHead *h)
 	strcat(extra, ". Bag ");
 	RBNum(extra, g->bag);
 	strcat(extra, ".");
-	RBDrawPanel(h, &panel, "Grid Words", extra);
+	RBDrawPanel(h, &panel, "Grid Words", extra, 0);
 	for (i = 0; i < 7; i++) {
 		SetRect(&r, kRackX + i * (kTile + 4), kRackY, kRackX + i * (kTile + 4) + kTile, kRackY + kTile);
 		if (i >= n || Used(g, i)) {
@@ -460,13 +458,15 @@ void GameDraw(RBHead *h)
 			InvertRect(&r);
 	}
 	if (mine && g->dealt) {
-		DrawButton(bPlay, g->mode == mExchange ? NULL : "Play", kRackX, kRackY + 30);
-		DrawButton(bClear, "Clear", kRackX + 94, kRackY + 30);
-		DrawButton(bExchange, g->mode == mExchange ? "Exchange" : "Exchange...", kRackX, kRackY + 54);
-		DrawButton(bPass, g->mode == mExchange ? NULL : "Pass", kRackX + 94, kRackY + 54);
+		/* Play is the default button, which Return presses, once tiles are placed; until then it is dimmed */
+		DrawButton(bPlay, g->mode == mExchange ? NULL : "Play", kRackX + 4, kRackY + 32,
+			g->placedN ? kRBDefault : kRBDim);
+		DrawButton(bClear, "Clear", kRackX + 98, kRackY + 32, kRBPush);
+		DrawButton(bExchange, g->mode == mExchange ? "Exchange" : "Exchange...", kRackX + 4, kRackY + 58, kRBPush);
+		DrawButton(bPass, g->mode == mExchange ? NULL : "Pass", kRackX + 98, kRackY + 58, kRBPush);
 	} else
 		for (i = 0; i < kButtons; i++)
-			DrawButton(i, NULL, 0, 0);
+			DrawButton(i, NULL, 0, 0, kRBPush);
 }
 
 /* ---- building a play ----------------------------------------------------------------------------- */
@@ -583,16 +583,10 @@ void GameClick(RBHead *h, Point pt)
 {
 	Grid *g = (Grid *)h;
 	short i, sq;
-	Rect r;
 
 	for (i = 0; i < kButtons; i++)
 		if (gButtonRect[i].right > gButtonRect[i].left && PtInRect(pt, &gButtonRect[i])) {
-			r = gButtonRect[i];
-			InvertRoundRect(&r, 10, 10);
-			while (StillDown())
-				;
-			InvertRoundRect(&r, 10, 10);
-			if (!Mine(h))
+			if (!RBTrack(&gButtonRect[i], gButtonLook[i]) || !Mine(h))
 				return;
 			if (i == bPlay)
 				Play(h);
@@ -692,8 +686,11 @@ void GameKey(RBHead *h, short ch)
 			g->placedN--;
 		return;
 	}
-	if (ch == '\r' || ch == 3) {
-		Play(h);
+	if (ch == '\r' || ch == 3) {          /* Play, when it is the default button */
+		if (g->placedN) {
+			RBFlash(&gButtonRect[bPlay], kRBDefault);
+			Play(h);
+		}
 		return;
 	}
 	if (c < 'A' || c > 'Z')
