@@ -77,12 +77,17 @@ Playing
    Return); Drive left and Drive right move the tank first, once a turn.
    In Backgammon click Roll (or Double), then a checker and the point it
    goes to, or the tray to bear off; Undo takes a step back and Done sends
-   the turn. Take and Drop answer a double. Home left puts your home board
-   on the left (H on the keyboard), and the parlor remembers it.
+   the turn once nothing more can be played. Take and Drop answer a
+   double. Home left puts your home board on the left (H on the keyboard),
+   and the parlor remembers it.
    Your move shows on the board once the parlor has checked and accepted
    it; a move it refuses comes back with the reason.
-4. Resign is beside the board, and in Checkers Offer draw. Resign asks for a
-   second click.
+4. Resign is a small button at the bottom right of the panel, and in
+   Checkers Offer draw is at the bottom left. Resign asks for a second
+   click. The usual next step, such as Roll, Done, Play or Fire, is the
+   default button, with the heavy outline, and Return or Enter presses it.
+   Return does nothing when no button is the default, such as while dice
+   are still to be played.
 5. In Checkers, Mancala and Five in a Row, against a friend's Mac with the
    same rulebook, start a new game and use GameMaster's Game > Connect, as
    with any rulebook. The other Mac checks each move the same way.

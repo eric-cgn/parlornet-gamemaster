@@ -272,7 +272,7 @@ void GameDraw(RBHead *h)
 		Name(g->last, t);
 		strcat(extra, t);
 	}
-	RBDrawPanel(h, &panel, "Five in a Row", extra);
+	RBDrawPanel(h, &panel, "Five in a Row", extra, 0);
 }
 
 void GameClick(RBHead *h, Point pt)

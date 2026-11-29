@@ -17,9 +17,10 @@
 
 #include "rb.h"
 
-/* the panel's last place, for clicks on its buttons */
+/* the panel's buttons where they were last drawn, for clicks on them */
 static Rect gButton[2];
 static char gButtonText[2][16];
+static short gButtonLook[2];
 
 /* ---- text ---------------------------------------------------------------------------------------- */
 
@@ -59,6 +60,99 @@ void RBNum(char *out, long v)
 	while (n)
 		*out++ = t[--n];
 	*out = 0;
+}
+
+/* ---- buttons ------------------------------------------------------------------------------------- */
+
+static const Pattern kDim = { { 0xAA, 0x55, 0xAA, 0x55, 0xAA, 0x55, 0xAA, 0x55 } };
+
+static short Round(short look)
+{
+	return look & kRBSmall ? 8 : 10;
+}
+
+static void ButtonFont(short look)
+{
+	if (look & kRBSmall)
+		RBBody();
+	else
+		RBChrome();
+}
+
+short RBButtonWidth(const char *label, short look)
+{
+	short w;
+
+	ButtonFont(look);
+	w = TextWidth((Ptr)label, 0, strlen(label)) + (look & kRBSmall ? 14 : 20);
+	RBBody();
+	return w;
+}
+
+void RBButton(const Rect *r, const char *label, short look)
+{
+	Rect b = *r;
+	FontInfo fi;
+	short round = Round(look);
+
+	PenNormal();
+	ButtonFont(look);
+	GetFontInfo(&fi);
+	EraseRoundRect(&b, round, round);
+	FrameRoundRect(&b, round, round);
+	MoveTo((b.left + b.right - TextWidth((Ptr)label, 0, strlen(label))) / 2,
+		b.top + (b.bottom - b.top - fi.ascent - fi.descent) / 2 + fi.ascent);
+	RBText(label);
+	if (look & kRBDim) {            /* the label grayed, the frame left whole */
+		InsetRect(&b, 2, 2);
+		PenPat(&kDim);
+		PenMode(patBic);
+		PaintRect(&b);
+		PenNormal();
+	} else if (look & kRBDefault) {
+		InsetRect(&b, -4, -4);
+		PenSize(3, 3);
+		FrameRoundRect(&b, 16, 16);
+		PenNormal();
+	}
+	RBBody();
+}
+
+Boolean RBTrack(const Rect *r, short look)
+{
+	Rect b = *r;
+	short round = Round(look);
+	Boolean in = true, now;
+	Point pt;
+
+	if (look & kRBDim)
+		return false;
+	InvertRoundRect(&b, round, round);
+	while (StillDown()) {
+		GetMouse(&pt);
+		now = PtInRect(pt, &b);
+		if (now != in) {
+			InvertRoundRect(&b, round, round);
+			in = now;
+		}
+	}
+	if (in)
+		InvertRoundRect(&b, round, round);
+	return in;
+}
+
+void RBFlash(const Rect *r, short look)
+{
+	Rect b = *r;
+	short round = Round(look);
+	unsigned long until = TickCount() + 8;
+
+	if (b.right <= b.left)
+		return;
+	InvertRoundRect(&b, round, round);
+	while (TickCount() < until)
+		;
+	InvertRoundRect(&b, round, round);
 }
 
 /* s in lines of width, from top (the first baseline); -> the lines used */
@@ -348,28 +442,34 @@ static void ResultText(RBHead *h, char *out)
 	}
 }
 
-static void Buttons(RBHead *h)
+/* the panel's buttons now: an answer to a draw offered, or Offer draw and Resign; -> true for the answer */
+static Boolean Buttons(RBHead *h)
 {
 	gButtonText[0][0] = gButtonText[1][0] = 0;
 	if (!h->connected || h->over || h->pending)
-		return;
+		return false;
 	if (h->offer == 2 - h->local) {
 		strcpy(gButtonText[0], "Accept draw");
 		strcpy(gButtonText[1], "Decline");
-		return;
+		gButtonLook[0] = gButtonLook[1] = kRBPush;
+		return true;
 	}
 	if (gDraws && !h->offer && h->noOffer != h->local + 1)
 		strcpy(gButtonText[0], "Offer draw");
-	strcpy(gButtonText[1], h->armed ? "Resign: sure?" : "Resign");
+	strcpy(gButtonText[1], "Resign");
+	gButtonLook[0] = gButtonLook[1] = kRBSmall;
+	return false;
 }
 
-void RBDrawPanel(RBHead *h, const Rect *r, const char *title, const char *extra)
+void RBDrawPanel(RBHead *h, const Rect *r, const char *title, const char *extra, short room)
 {
 	char line[128];
 	short y = r->top + 12, i, w = r->right - r->left, limit;
+	Boolean answer = Buttons(h);
 
-	Buttons(h);
-	limit = r->bottom - (gButtonText[0][0] ? 44 : 20);     /* the text stops above the first button drawn */
+	/* the last baseline of the text: above the two buttons of an answer, or the row of small buttons, and the
+	   game's own room */
+	limit = r->bottom - (answer ? 48 : kRBSmallHeight + 6) - room;
 	RBChrome();
 	TextFace(bold);
 	MoveTo(r->left, y);
@@ -414,14 +514,18 @@ void RBDrawPanel(RBHead *h, const Rect *r, const char *title, const char *extra)
 	i = (limit - y + 11) / 11;              /* the note's lines, above the buttons */
 	RBWrap(h->note, r->left, y, w, i < 0 ? 0 : i > 5 ? 5 : i);
 	for (i = 0; i < 2; i++) {
-		SetRect(&gButton[i], r->left, r->bottom - 44 + 24 * i, r->right, r->bottom - 24 + 24 * i);
-		if (gButtonText[i][0]) {
-			RBChrome();
-			FrameRoundRect(&gButton[i], 12, 12);
-			MoveTo((gButton[i].left + gButton[i].right - TextWidth(gButtonText[i], 0, strlen(gButtonText[i]))) / 2,
-				gButton[i].bottom - 6);
-			RBText(gButtonText[i]);
-		}
+		if (answer)                         /* one above the other, the width of the panel */
+			SetRect(&gButton[i], r->left, r->bottom - 44 + 24 * i, r->right, r->bottom - 24 + 24 * i);
+		else if (!gButtonText[i][0])
+			SetRect(&gButton[i], 0, 0, 0, 0);
+		else if (i == 0)                    /* Offer draw on the left, Resign on the right, apart */
+			SetRect(&gButton[i], r->left, r->bottom - kRBSmallHeight,
+				r->left + RBButtonWidth(gButtonText[i], kRBSmall), r->bottom);
+		else
+			SetRect(&gButton[i], r->right - RBButtonWidth(gButtonText[i], kRBSmall), r->bottom - kRBSmallHeight,
+				r->right, r->bottom);
+		if (gButtonText[i][0])
+			RBButton(&gButton[i], gButtonText[i], gButtonLook[i]);
 	}
 	RBBody();
 }
@@ -429,18 +533,11 @@ void RBDrawPanel(RBHead *h, const Rect *r, const char *title, const char *extra)
 static Boolean PanelClick(RBHead *h, Point pt)
 {
 	short i;
-	Rect r;
 
 	Buttons(h);
 	for (i = 0; i < 2; i++)
 		if (gButtonText[i][0] && PtInRect(pt, &gButton[i])) {
-			r = gButton[i];
-			InvertRoundRect(&r, 12, 12);
-			while (StillDown())
-				;
-			InvertRoundRect(&r, 12, 12);
-			GetMouse(&pt);
-			if (!PtInRect(pt, &gButton[i]))
+			if (!RBTrack(&gButton[i], gButtonLook[i]))
 				return true;
 			if (strcmp(gButtonText[i], "Accept draw") == 0) {
 				h->pending = 'Y';
@@ -458,7 +555,7 @@ static Boolean PanelClick(RBHead *h, Point pt)
 				Send(h, "D");
 			} else if (!h->armed) {
 				h->armed = 1;
-				RBNote(h, "Click once more to resign.");
+				RBNote(h, "Click Resign again to resign.");
 			} else {
 				GameClear(h);
 				h->armed = 0;

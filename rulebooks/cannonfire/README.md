@@ -10,7 +10,7 @@ A Mac Plus or later with System 6.0 or later, GameMaster 1.0.0, and the ParlorNe
 
 ## Playing
 
-The landscape fills the top of the window, with tank A drawn white and tank B drawn black, each with its letter and its gun. On your turn, set the angle (0 points right, 90 straight up, 180 left) and the power (0 to 100) with the buttons, or with the arrow keys: left and right turn the gun, up and down change the power. **Fire** (or Return) fires. Before firing you may drive once, **Drive left** or **Drive right**, four times a game. The last shell's path is dotted and its burst ringed; the panel gives both tanks' hit points and the wind. **Resign** asks for a second click.
+The landscape fills the top of the window, with tank A drawn white and tank B drawn black, each with its letter and its gun. On your turn, set the angle (0 points right, 90 straight up, 180 left) and the power (0 to 100) with the buttons, or with the arrow keys: left and right turn the gun, up and down change the power. **Fire** is the default button, with the heavy outline, and Return or Enter fires too. Before firing you may drive once, **Drive left** or **Drive right**, four times a game. The last shell's path is dotted and its burst ringed; the panel gives both tanks' hit points and the wind. **Resign** is a small button at the bottom right of the panel, and it asks for a second click.
 
 ## Messages and record
 

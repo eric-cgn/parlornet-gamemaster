@@ -32,7 +32,9 @@
 
 enum { kL = 4, kT = 4, kB = 252, kPt = 22, kCk = 20, kRise = 19, kTip = 96, kMid = 128, kTrayL = 298,
 	kTrayR = 322, kFlip = kL + kTrayR, kPanelL = 330, kPanelR = 492, kBar = 25, kOff = 0, kShown = 5 };
-enum { bLeft, bRight, bHome, kButtons };
+/* the row of the main button, and the room the panel leaves for it above the bottom row of small buttons */
+enum { kRow = 176, kRoom = kB - kRBSmallHeight - 6 - (kRow - 12) };
+enum { bMain, bOther, bDouble, bHome, kButtons };
 
 const short gPlayW = 496, gPlayH = 256;
 const OSType gMagic = 'PNbg';
@@ -73,6 +75,7 @@ typedef struct {
 static const Pattern kGray = { { 0x88, 0x22, 0x88, 0x22, 0x88, 0x22, 0x88, 0x22 } };
 static const Pattern kDots = { { 0xAA, 0x55, 0xAA, 0x55, 0xAA, 0x55, 0xAA, 0x55 } };
 static Rect gButtonRect[kButtons];
+static short gButtonLook[kButtons];
 
 long GameSize(void)
 {
@@ -650,18 +653,17 @@ static void Dice(Gammon *g, const unsigned char *left, short nleft)
 	}
 }
 
-static void DrawButton(short i, const char *label, short x, short y, short w)
+static void DrawButton(short i, const char *label, short look, short x, short y)
 {
-	SetRect(&gButtonRect[i], x, y, x + w, y + 20);
+	short w = look & kRBSmall ? RBButtonWidth(label ? label : "", look) : 72;
+
+	SetRect(&gButtonRect[i], x, y, x + w, y + (look & kRBSmall ? kRBSmallHeight : 20));
+	gButtonLook[i] = look;
 	if (!label) {
 		gButtonRect[i].right = gButtonRect[i].left;
 		return;
 	}
-	RBChrome();
-	FrameRoundRect(&gButtonRect[i], 10, 10);
-	MoveTo((gButtonRect[i].left + gButtonRect[i].right - TextWidth((Ptr)label, 0, strlen(label))) / 2, y + 14);
-	RBText(label);
-	RBBody();
+	RBButton(&gButtonRect[i], label, look);
 }
 
 static Boolean Mine(RBHead *h)
@@ -669,24 +671,36 @@ static Boolean Mine(RBHead *h)
 	return h->connected && ((Gammon *)h)->dealt && h->turn == h->local && !h->over && !h->pending;
 }
 
-/* the two buttons under the panel, as the phase has them */
-static void Labels(Gammon *g, const char **a, const char **b, short n)
+/* The buttons the phase has, and how each looks; n is how many steps can be staged now. The main button is the
+   usual next step, and it is the default button, which Return presses, only when it is the one safe, obvious
+   one: Roll, and Done once nothing more can be played. While a die can still be played, Done is dimmed. Take and
+   Drop, and Accept and Reject, are a choice with no default. Double is a small button beside Roll. */
+static void Labels(Gammon *g, short n, const char **label, short *look)
 {
-	*a = *b = NULL;
+	short i;
+
+	for (i = 0; i < kButtons; i++) {
+		label[i] = NULL;
+		look[i] = kRBPush;
+	}
+	look[bDouble] = look[bHome] = kRBSmall;
+	label[bHome] = g->home ? "Home right" : "Home left";
 	if (!Mine(&g->h))
 		return;
 	if (g->phase == 'r') {
-		*a = "Roll";
-		*b = g->may[g->h.local] ? "Double" : NULL;
+		label[bMain] = "Roll";
+		look[bMain] = kRBDefault;
+		label[bDouble] = g->may[g->h.local] ? "Double" : NULL;
 	} else if (g->phase == 't') {
-		*a = "Take";
-		*b = "Drop";
+		label[bMain] = "Take";
+		label[bOther] = "Drop";
 	} else if (g->phase == 's') {
-		*a = "Accept";
-		*b = "Reject";
-	} else if (g->phase == 'm') {
-		*a = n || !g->rolled[0] ? NULL : "Done";
-		*b = g->stageN ? "Undo" : NULL;
+		label[bMain] = "Accept";
+		label[bOther] = "Reject";
+	} else if (g->phase == 'm' && g->rolled[0]) {
+		label[bMain] = "Done";
+		look[bMain] = n ? kRBDim : kRBDefault;
+		label[bOther] = g->stageN ? "Undo" : NULL;
 	}
 }
 
@@ -722,7 +736,7 @@ static void Words(Gammon *g, short n, char *extra)
 		strcat(extra, g->rsPoints == 1 ? " point." : " points.");
 	} else if (Mine(h) && g->phase == 'm') {
 		if (n == 0)
-			strcpy(extra, "Done sends the move; Undo takes a step back.");
+			strcpy(extra, g->stageN ? "Done sends the move; Undo takes a step back." : "Done sends the move.");
 		else if (g->sel >= 0)
 			strcpy(extra, "Click where it goes.");
 		else
@@ -747,7 +761,8 @@ void GameDraw(RBHead *h)
 	Step legal[30];
 	unsigned char left[4];
 	short i, n, nleft, me = Me(h), v;
-	const char *a, *b;
+	const char *label[kButtons];
+	short look[kButtons];
 	Board bd;
 	Rect r, panel;
 	char extra[160];
@@ -838,8 +853,8 @@ void GameDraw(RBHead *h)
 				}
 			}
 	}
-	/* the panel */
-	SetRect(&panel, kPanelL, kT, kPanelR, 198);
+	/* the panel, with its text above this side's buttons and its own small Resign at the bottom right */
+	SetRect(&panel, kPanelL, kT, kPanelR, kB);
 	extra[0] = 0;
 	Words(g, n, extra);
 	if (g->dealt) {
@@ -851,15 +866,18 @@ void GameDraw(RBHead *h)
 		RBNum(extra, Pips(&bd, 1 - me));
 		strcat(extra, ".");
 	}
-	RBDrawPanel(h, &panel, "Backgammon", extra);
+	RBDrawPanel(h, &panel, "Backgammon", extra, kRoom);
 	if (!h->over) {
 		SetRect(&r, kPanelR - 10, kT + 3, kPanelR - 1, kT + 12);
 		Checker(&r, h->turn, false);
 	}
-	Labels(g, &a, &b, n);
-	DrawButton(bLeft, a, kPanelL, 206, 76);
-	DrawButton(bRight, b, kPanelR - 76, 206, 76);
-	DrawButton(bHome, g->home ? "Home right" : "Home left", kPanelL, 232, 76);
+	/* the main button on the right of its row, its outline at the panel's edge; Undo, Drop or Reject on the left of
+	   the row, or the small Double; Home at the bottom left, away from them, with Resign at the bottom right */
+	Labels(g, n, label, look);
+	DrawButton(bMain, label[bMain], look[bMain], kPanelR - 4 - 72, kRow);
+	DrawButton(bOther, label[bOther], look[bOther], kPanelL, kRow);
+	DrawButton(bDouble, label[bDouble], look[bDouble], kPanelL, kRow + (20 - kRBSmallHeight) / 2);
+	DrawButton(bHome, label[bHome], look[bHome], kPanelL, kB - kRBSmallHeight);
 }
 
 /* ---- clicks -------------------------------------------------------------------------------------- */
@@ -957,7 +975,8 @@ static void Act(RBHead *h, short i)
 {
 	Gammon *g = (Gammon *)h;
 	Step legal[30];
-	const char *a, *b, *label;
+	const char *label[kButtons];
+	short look[kButtons];
 
 	if (i == bHome) {
 		Home(h);
@@ -965,22 +984,38 @@ static void Act(RBHead *h, short i)
 	}
 	if (!Ready(h))
 		return;
-	Labels(g, &a, &b, Legal(g, legal));
-	label = i == bLeft ? a : b;
-	if (!label)
+	Labels(g, Legal(g, legal), label, look);
+	if (!label[i] || (look[i] & kRBDim))
 		return;
 	h->note[0] = 0;
-	if (strcmp(label, "Undo") == 0) {
+	if (strcmp(label[i], "Undo") == 0) {
 		g->stageN--;
 		g->sel = -1;
-	} else if (strcmp(label, "Done") == 0)
+	} else if (strcmp(label[i], "Done") == 0)
 		Done(h);
 	else {
 		char word[8];
-		strcpy(word, label);
+		strcpy(word, label[i]);
 		word[0] += 'a' - 'A';
 		Send(h, word);
 	}
+}
+
+/* Return or Enter: the main button, only when it is the default button now; otherwise nothing at all */
+static void Default(RBHead *h)
+{
+	Gammon *g = (Gammon *)h;
+	Step legal[30];
+	const char *label[kButtons];
+	short look[kButtons];
+
+	if (!Mine(h) || !RBCanMove(h))
+		return;
+	Labels(g, Legal(g, legal), label, look);
+	if (!label[bMain] || look[bMain] != kRBDefault)
+		return;
+	RBFlash(&gButtonRect[bMain], kRBDefault);
+	Act(h, bMain);
 }
 
 void GameKey(RBHead *h, short ch)
@@ -989,12 +1024,14 @@ void GameKey(RBHead *h, short ch)
 
 	if (ch == 'h' || ch == 'H')
 		Home(h);
+	else if (ch == '\r' || ch == 3)
+		Default(h);
 	else if ((ch == 'u' || ch == 'U' || ch == 8) && g->phase == 'm' && g->stageN)
-		Act(h, bRight);
+		Act(h, bOther);
 	else if ((ch == 'r' || ch == 'R') && g->phase == 'r')
-		Act(h, bLeft);
-	else if ((ch == 'd' || ch == 'D' || ch == 13 || ch == 3) && g->phase == 'm')
-		Act(h, bLeft);
+		Act(h, bMain);
+	else if ((ch == 'd' || ch == 'D') && g->phase == 'm')
+		Act(h, bMain);              /* nothing while Done is dimmed */
 }
 
 static void Stage(Gammon *g, const Step *st)
@@ -1008,17 +1045,10 @@ void GameClick(RBHead *h, Point pt)
 	Gammon *g = (Gammon *)h;
 	Step legal[30];
 	short i, n, at, hits, which = -1;
-	Rect r;
 
 	for (i = 0; i < kButtons; i++)
 		if (gButtonRect[i].right > gButtonRect[i].left && PtInRect(pt, &gButtonRect[i])) {
-			r = gButtonRect[i];
-			InvertRoundRect(&r, 10, 10);
-			while (StillDown())
-				;
-			InvertRoundRect(&r, 10, 10);
-			GetMouse(&pt);
-			if (PtInRect(pt, &gButtonRect[i]))
+			if (RBTrack(&gButtonRect[i], gButtonLook[i]))
 				Act(h, i);
 			return;
 		}
