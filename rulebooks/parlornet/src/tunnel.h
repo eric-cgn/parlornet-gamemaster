@@ -24,6 +24,7 @@ short TunnelGames(void);                    /* games going through the tunnel no
 void TunnelAskInstalled(const unsigned char *const *ids, short n);
 unsigned short TunnelInstalled(void);       /* a bit for each one found (all of them until it is known) */
 void Pump(void);                            /* read what the parlor sent */
-OSErr SendLine(const char *text);
+enum { kLineMax = 127 };                    /* the longest line, in characters, not counting the line ending */
+OSErr SendFields(short n, const char *const *fields);       /* a line of n fields joined by TAB */
 
 #endif

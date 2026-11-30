@@ -48,6 +48,7 @@ enum { bSignIn, bOK, bPlay, bAccept, bDecline, bSignOut, kButtons };
 enum { tNew, tMine, tAll, kTabs };
 enum { rMine, rWait, rPlay, kKinds };       /* the rows of TBL's answer: YG, WG, PG */
 enum { oWait, oBot, oName };                /* the opponent chosen */
+enum { kPasswordMax = 28, kAnswerMax = 64 };    /* the most characters of a password, and of any other answer */
 enum { kInvites = 4, kRows = 8, kWho = 16, kPollTicks = 5 * 60, kNoteY = 216, kNotes = 4, kPopID = 211,
 	kMineShown = 6, kWaitShown = 3 };
 
@@ -63,12 +64,13 @@ static short gFocus;
 static char gAskField[16], gAskLabel[48];
 static Boolean gAskSecret;
 static char gServer[16], gAuth[12], gMe[16];
+static Boolean gRegistering;        /* the name is new: REGISTER has been sent after SIGNIN was refused */
 static char gNotes[kNotes][72];
 static Boolean gHooked;
 static short gTab;
 
-/* The lobby's requests to the parlor whose answers are still to come, oldest first: W (WHO), I (IVL), U (UNV),
-   T (TBL). */
+/* The lobby's requests to the parlor whose answers are still to come, oldest first: W (WHO), I (INVITATIONS),
+   U (UNINVITE), T (TBL), C (IDENTIFY). */
 static char gReqs[8];
 static short gReqN;
 static unsigned long gPolled;
@@ -671,19 +673,29 @@ static void Go(short state)
 	DrawAll();
 }
 
-static void Word(const char *line, short n, char *out, short max)
+/* Field n of a line (the first is 0): every line is fields separated by TAB. The result is empty when the line has
+   fewer fields, and is cut to fit when it is longer than max - 1. */
+static void Part(const char *line, short n, char *out, short max)
 {
 	short len = 0;
 
 	while (n-- > 0) {
-		while (*line && *line != ' ')
+		while (*line && *line != '\t')
 			line++;
-		while (*line == ' ')
+		if (*line)
 			line++;
 	}
-	while (*line && *line != ' ' && len < max - 1)
+	while (*line && *line != '\t' && len < max - 1)
 		out[len++] = *line++;
 	out[len] = 0;
+}
+
+/* What follows the first field of a line (the text of an INFO line), or an empty string. */
+static const char *AfterFirst(const char *line)
+{
+	while (*line && *line != '\t')
+		line++;
+	return *line ? line + 1 : line;
 }
 
 static short Int(const char *s)
@@ -697,7 +709,7 @@ static short Int(const char *s)
 	return neg ? -v : v;
 }
 
-static void Request(char kind, const char *line)
+static void Request(char kind, short n, const char *const *fields)
 {
 	short i;
 
@@ -711,7 +723,13 @@ static void Request(char kind, const char *line)
 	else if (kind == 'T')
 		for (i = 0; i < kKinds; i++)
 			gNewRowN[i] = 0;
-	SendLine(line);
+	SendFields(n, fields);
+}
+
+/* A request without fields after its name: WHO, INVITATIONS, TBL. */
+static void Ask(char kind, const char *name)
+{
+	Request(kind, 1, &name);
 }
 
 static Boolean Waiting(char kind)
@@ -739,7 +757,7 @@ static short GameOf(const char *key, const char *rules)
 	return -1;
 }
 
-/* An IVT line: table, game/version, rules, from, status, [seat=n] */
+/* An INVITATION line: table, game/version, rules, from, status, [seat=n] */
 static void InviteLine(const char *line)
 {
 	char key[24], rules[24], status[12];
@@ -748,26 +766,26 @@ static void InviteLine(const char *line)
 	if (gNewInviteN == kInvites)
 		return;
 	v = &gNewInvites[gNewInviteN];
-	Word(line, 1, v->table, sizeof v->table);
-	Word(line, 2, key, sizeof key);
-	Word(line, 3, rules, sizeof rules);
-	Word(line, 4, v->from, sizeof v->from);
-	Word(line, 5, status, sizeof status);
+	Part(line, 1, v->table, sizeof v->table);
+	Part(line, 2, key, sizeof key);
+	Part(line, 3, rules, sizeof rules);
+	Part(line, 4, v->from, sizeof v->from);
+	Part(line, 5, status, sizeof status);
 	if (strcmp(status, "open") != 0)
 		return;
 	if ((v->game = GameOf(key, rules)) >= 0)
 		gNewInviteN++;
 }
 
-/* A PLR line: a player online; this player and the bots are left out */
+/* A PLAYER line: name, idle=secs, [bot]. The players online are listed; this player and the bots are left out. */
 static void WhoLine(const char *line)
 {
 	char name[16], flag[12];
 	short i;
 
-	Word(line, 1, name, sizeof name);
+	Part(line, 1, name, sizeof name);
 	for (i = 2; i < 6; i++) {
-		Word(line, i, flag, sizeof flag);
+		Part(line, i, flag, sizeof flag);
 		if (strcmp(flag, "bot") == 0)
 			return;
 	}
@@ -776,8 +794,8 @@ static void WhoLine(const char *line)
 	strcpy(gNewWho[gNewWhoN++], name);
 }
 
-/* A line of TBL's answer: YG table game rules seat turn opponent, WG table game rules name, PG table game rules
-   name name */
+/* A line of TBL's answer, its fields separated by TAB: YG table game rules seat turn opponent, WG table game rules
+   name, PG table game rules name name */
 static void TableLine(const char *line, short kind)
 {
 	char key[24], rules[24], f[16];
@@ -786,27 +804,27 @@ static void TableLine(const char *line, short kind)
 	if (gNewRowN[kind] == kRows)
 		return;
 	w = &gNewRows[kind][gNewRowN[kind]];
-	Word(line, 1, w->table, sizeof w->table);
-	Word(line, 2, key, sizeof key);
-	Word(line, 3, rules, sizeof rules);
+	Part(line, 1, w->table, sizeof w->table);
+	Part(line, 2, key, sizeof key);
+	Part(line, 3, rules, sizeof rules);
 	if ((w->game = GameOf(key, rules)) < 0)
 		return;
 	w->b[0] = 0;
 	if (kind == rMine) {
-		Word(line, 4, f, sizeof f);
+		Part(line, 4, f, sizeof f);
 		w->seat = Int(f);
-		Word(line, 5, f, sizeof f);
+		Part(line, 5, f, sizeof f);
 		w->turn = Int(f);
-		Word(line, 6, w->a, sizeof w->a);
+		Part(line, 6, w->a, sizeof w->a);
 	} else {
-		Word(line, 4, w->a, sizeof w->a);
+		Part(line, 4, w->a, sizeof w->a);
 		if (kind == rPlay)
-			Word(line, 5, w->b, sizeof w->b);
+			Part(line, 5, w->b, sizeof w->b);
 	}
 	gNewRowN[kind]++;
 }
 
-/* The answer to the oldest request has ended (OK or ERR). */
+/* The answer to the oldest request has ended (OK or ERROR). */
 static void Answered(Boolean ok)
 {
 	char kind = gReqs[0], text[80];
@@ -844,7 +862,7 @@ void LobbyIdle(void)
 {
 	if (gState == sLobby && TcpIsOpen() && TickCount() - gPolled > kPollTicks && gReqN == 0) {
 		gPolled = TickCount();
-		Request('I', "IVL");
+		Ask('I', "INVITATIONS");
 	}
 }
 
@@ -859,65 +877,77 @@ void LobbyLost(void)
 static void SignOut(void)
 {
 	if (TcpIsOpen()) {
-		SendLine("OUT");
-		SendLine("BYE");
+		const char *signout = "SIGNOUT";
+
+		SendFields(1, &signout);
 	}
 	TcpClose();
 	TunnelReset();
 	Go(sOffline);
 }
 
-/* CLI: what the turns played from here say they were played with, the program and the Mac (ParlorNet's
-   docs/protocol.md, Clients and machines). GameMaster's version is known when its code is 1.0.0's (TunnelCheck). The answers are
-   OK, or ERR from a parlor older than CLI, and change nothing. */
+/* IDENTIFY: what the turns played from here say they were played with, the program and the Mac (ParlorNet's
+   docs/protocol.md, Clients and machines). GameMaster's version is known when its code is 1.0.0's (TunnelCheck).
+   The answers are OK and change nothing. */
 static void Claim(void)
 {
-	char line[64];
+	char text[64];
+	const char *f[3];
 
-	strcpy(line, TunnelCheck() ? "CLI PROG GameMaster 1.0.0 + ParlorNet " : "CLI PROG GameMaster + ParlorNet ");
-	strcat(line, kVersion);
-	Request('C', line);
-	strcpy(line, "CLI MACH ");
-	strcat(line, MachineName());
-	Request('C', line);
+	strcpy(text, TunnelCheck() ? "GameMaster 1.0.0 + ParlorNet " : "GameMaster + ParlorNet ");
+	strcat(text, kVersion);
+	f[0] = "IDENTIFY";
+	f[1] = "PROGRAM";
+	f[2] = text;
+	Request('C', 3, f);
+	f[1] = "MACHINE";
+	f[2] = MachineName();
+	Request('C', 3, f);
+}
+
+/* SIGNIN or REGISTER with the name typed */
+static void SignInRequest(const char *verb)
+{
+	const char *f[2];
+
+	f[0] = verb;
+	f[1] = gMe;
+	SendFields(2, f);
 }
 
 void LobbyLine(char *line)
 {
 	char verb[16];
 
-	Word(line, 0, verb, sizeof verb);
+	Part(line, 0, verb, sizeof verb);
 	if (gState == sConnecting && strcmp(verb, "PARLORNET/1") == 0) {
 		char f[24];
 		short i;
-		Word(line, 1, gServer, sizeof gServer);
+		Part(line, 1, gServer, sizeof gServer);
 		gAuth[0] = 0;
 		for (i = 2; i < 6; i++) {
-			Word(line, i, f, sizeof f);
+			Part(line, i, f, sizeof f);
 			if (strncmp(f, "AUTH=", 5) == 0)
 				strcpy(gAuth, f + 5);
 		}
-		strcpy(f, strcmp(gAuth, "none") == 0 ? "HELO " : "USER ");
-		strcat(f, gFields[fName].text);
 		strcpy(gMe, gFields[fName].text);
-		SendLine(f);
+		gRegistering = false;
+		SignInRequest("SIGNIN");
 		Go(sSigning);
-	} else if (strcmp(verb, "INF") == 0) {
-		LobbyNote(line + 4);
+	} else if (strcmp(verb, "INFO") == 0) {
+		LobbyNote(AfterFirst(line));
 	} else if (strcmp(verb, "ASK") == 0 && (gState == sSigning || gState == sAsking)) {
 		char flag[12];
 		short i;
-		Word(line, 1, gAskField, sizeof gAskField);
-		Word(line, 2, gAskLabel, sizeof gAskLabel);
-		for (i = 0; gAskLabel[i]; i++)
-			if (gAskLabel[i] == '_')
-				gAskLabel[i] = ' ';
+		Part(line, 1, gAskField, sizeof gAskField);
+		Part(line, 2, gAskLabel, sizeof gAskLabel);
 		gAskSecret = false;
 		for (i = 3; i < 7; i++) {
-			Word(line, i, flag, sizeof flag);
+			Part(line, i, flag, sizeof flag);
 			if (strcmp(flag, "secret") == 0)
 				gAskSecret = true;
 		}
+		gFields[fAnswer].max = gAskSecret ? kPasswordMax : kAnswerMax;
 		gFields[fAnswer].text[0] = 0;
 		Go(sAsking);
 	} else if (strcmp(verb, "OK") == 0 && gState == sSigning) {
@@ -927,27 +957,37 @@ void LobbyLine(char *line)
 		gTab = tNew;
 		Go(sLobby);
 		Claim();
-		Request('T', "TBL");            /* for the count on Your games */
-	} else if (strcmp(verb, "ERR") == 0 && (gState == sSigning || gState == sAsking || gState == sConnecting)) {
-		char *text = line + 4;
-		while (*text && *text != ' ')
-			text++;
-		while (*text == ' ')
-			text++;
-		if (strncmp(text, "wait=", 5) == 0)
-			while (*text && *text++ != ' ')
-				;
-		LobbyNote(*text ? text : line);
+		Ask('T', "TBL");                /* for the count on Your games */
+	} else if (strcmp(verb, "ERROR") == 0 && (gState == sSigning || gState == sAsking || gState == sConnecting)) {
+		char code[16], text[72];
+		const char *t;
+
+		Part(line, 1, code, sizeof code);
+		Part(line, 2, text, sizeof text);
+		if (gState == sSigning && !gRegistering && strcmp(code, "NOPLAYER") == 0 && strcmp(gAuth, "none") == 0) {
+			/* a parlor with no passwords makes an account of a new name */
+			gRegistering = true;
+			SignInRequest("REGISTER");
+			return;
+		}
+		t = text;
+		if (strncmp(t, "wait=", 5) == 0) {
+			while (*t && *t != ' ')
+				t++;
+			while (*t == ' ')
+				t++;
+		}
+		LobbyNote(*t ? t : "The parlor turned the sign-in down.");
 		SignOut();
 	} else if (gState != sLobby || !gReqN) {
 		return;
-	} else if (gReqs[0] == 'W' && strcmp(verb, "PLR") == 0) {
+	} else if (gReqs[0] == 'W' && strcmp(verb, "PLAYER") == 0) {
 		WhoLine(line);
-	} else if (gReqs[0] == 'I' && strcmp(verb, "IVT") == 0) {
+	} else if (gReqs[0] == 'I' && strcmp(verb, "INVITATION") == 0) {
 		InviteLine(line);
 	} else if (gReqs[0] == 'T' && (strcmp(verb, "YG") == 0 || strcmp(verb, "WG") == 0 || strcmp(verb, "PG") == 0)) {
 		TableLine(line, verb[0] == 'Y' ? rMine : verb[0] == 'W' ? rWait : rPlay);
-	} else if (strcmp(verb, "OK") == 0 || strcmp(verb, "ERR") == 0) {
+	} else if (strcmp(verb, "OK") == 0 || strcmp(verb, "ERROR") == 0) {
 		Answered(verb[0] == 'O');
 	}
 }
@@ -1001,15 +1041,13 @@ static void SignIn(void)
 
 static void Answer(void)
 {
-	char line[90];
+	const char *f[3];
 
-	strcpy(line, "AUT ");
-	strcat(line, gAskField);
-	strcat(line, " ");
-	strcat(line, gFields[fAnswer].text);
+	f[0] = "ANSWER";
+	f[1] = gAskField;
+	f[2] = gFields[fAnswer].text;
+	SendFields(3, f);
 	memset(gFields[fAnswer].text, 0, sizeof gFields[fAnswer].text);
-	SendLine(line);
-	memset(line, 0, sizeof line);
 	Go(sSigning);
 }
 
@@ -1027,7 +1065,7 @@ static void PlayNew(void)
 	Play(gGames[gGame].id, gOpp == oWait ? "anyone" : gOpp == oBot ? "bot" : gOppName);
 }
 
-/* the first invitation is taken or declined: it leaves the list until the next answer to IVL */
+/* the first invitation is taken or declined: it leaves the list until the next answer to INVITATIONS */
 static void DropInvite(void)
 {
 	short i;
@@ -1142,7 +1180,7 @@ static void AskWho(void)
 
 	if (!TcpIsOpen())
 		return;
-	Request('W', "WHO");
+	Ask('W', "WHO");
 	while (Waiting('W') && TcpIsOpen() && TickCount() < until) {
 		Pump();
 		SystemTask();
@@ -1248,7 +1286,7 @@ static void OpenTab(short t)
 {
 	gTab = t;
 	if (t != tNew && TcpIsOpen() && !Waiting('T'))
-		Request('T', "TBL");
+		Ask('T', "TBL");
 	DrawAll();
 }
 
@@ -1366,12 +1404,12 @@ static void Click(Point pt)
 				break;
 			case bDecline:
 				if (gInviteN) {
-					char line[48];
-					strcpy(line, "UNV ");
-					strcat(line, gInvites[0].table);
-					strcat(line, " ");
-					strcat(line, gMe);
-					Request('U', line);
+					const char *f[3];
+
+					f[0] = "UNINVITE";
+					f[1] = gInvites[0].table;
+					f[2] = gMe;
+					Request('U', 3, f);
 					DropInvite();
 				}
 				break;
@@ -1389,7 +1427,7 @@ static void Click(Point pt)
 static void Key(short ch)
 {
 	Field *f;
-	short n;
+	short n, i;
 
 	if (gState == sLobby) {
 		if ((ch == '\r' || ch == 3) && gTab == tNew)
@@ -1410,6 +1448,11 @@ static void Key(short ch)
 	if (ch == '\t') {
 		if (gState == sOffline)
 			gFocus = gFocus == fName ? fHost : gFocus + 1;
+		else
+			for (i = 0; i < 4 && n < f->max; i++) {        /* a TAB typed into an answer is four spaces */
+				f->text[n++] = ' ';
+				f->text[n] = 0;
+			}
 	} else if (ch == 8) {
 		if (n)
 			f->text[n - 1] = 0;
@@ -1472,7 +1515,7 @@ pascal void RULES(GameEvent *ev)
 		strcpy(gFields[fPort].text, "6508");
 		gFields[fPort].max = 5;
 		gFields[fName].max = 12;
-		gFields[fAnswer].max = 64;
+		gFields[fAnswer].max = kAnswerMax;
 		gOpp = oBot;
 		break;
 	case ge_FinishRuleBook:
