@@ -119,7 +119,7 @@ class Lobby(unittest.TestCase):
         self.assertEqual(self.read(), ["REGISTER", name])
         self.send("OK", "-")
         self.pump()
-        self.assertEqual(self.read(), ["IDENTIFY", "PROGRAM", "GameMaster + ParlorNet 0.6"])
+        self.assertEqual(self.read(), ["IDENTIFY", "PROGRAM", "GameMaster + ParlorNet 0.7"])
         self.assertEqual(self.read(), ["IDENTIFY", "MACHINE", "Macintosh SE/30"])
         self.assertEqual(self.read(), ["TBL"])
         self.send("OK")

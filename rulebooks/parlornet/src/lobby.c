@@ -40,7 +40,7 @@
 
 #define kW 400
 #define kH 256
-#define kVersion "0.6"          /* the rulebook's version, as its 'vers' resource gives it (ParlorNet.r) */
+#define kVersion "0.7"          /* the rulebook's version, as its 'vers' resource gives it (ParlorNet.r) */
 
 enum { sOffline, sConnecting, sSigning, sAsking, sLobby };
 enum { fHost, fPort, fName, fAnswer, kFields };
