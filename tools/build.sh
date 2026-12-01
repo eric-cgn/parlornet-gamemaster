@@ -54,7 +54,7 @@ build() {   # build <source folder> <build name> <file name> <release date>
 	python3 tools/patcher_dates.py "$day" "$OUT/$dir.bin" "$OUT/$dir/$app.dsk"
 }
 
-build rulebooks/parlornet parlornet-rulebook ParlorNet 2026-11-27
+build rulebooks/parlornet parlornet-rulebook ParlorNet 2026-12-01
 build rulebooks/checkers checkers-rulebook "Checkers" 2026-11-28
 build rulebooks/mancala mancala-rulebook "Mancala" 2026-11-28
 build rulebooks/fiveinarow fiveinarow-rulebook "Five in a Row" 2026-11-28
@@ -76,7 +76,7 @@ cp "$OUT/rummytile-rulebook.bin" "$stage/Rummy Tile.bin"
 cp "$OUT/cannonfire-rulebook.bin" "$stage/Cannon Fire.bin"
 cp "$OUT/backgammon-rulebook.bin" "$stage/Backgammon.bin"
 # the release date, for an installer that comes out the same on every build
-DAY=2026-11-28
+DAY=2026-12-01
 INSTALLER=parlornet-rulebooks-installer
 SOURCE_DATE_EPOCH=$(python3 -c "import datetime; print(int(datetime.datetime.strptime('$DAY 12', '%Y-%m-%d %H').replace(tzinfo=datetime.timezone.utc).timestamp()))") \
 	"$EUP" build "$stage/rulebooks.ini" -o "$OUT"

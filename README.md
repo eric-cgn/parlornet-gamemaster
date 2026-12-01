@@ -6,7 +6,7 @@ They are part of [ParlorNet](https://github.com/eric-cgn/parlornet), a server fo
 
 | Folder | What it is | Version |
 |---|---|---|
-| `rulebooks/parlornet` | the ParlorNet rulebook: sign-in, the lobby, and every game over one connection to the parlor | 0.6 |
+| `rulebooks/parlornet` | the ParlorNet rulebook: sign-in, the lobby, and every game over one connection to the parlor | 0.7 |
 | `rulebooks/checkers` | Checkers, American rules (`Checkers [ParlorNet]`) | 1.1.2 |
 | `rulebooks/mancala` | Mancala, Kalah rules with four seeds a pit (`Mancala [ParlorNet]`) | 1.1.2 |
 | `rulebooks/fiveinarow` | Five in a Row on a 15 by 15 board (`Five in a Row [ParlorNet]`) | 1.1.2 |
@@ -15,7 +15,7 @@ They are part of [ParlorNet](https://github.com/eric-cgn/parlornet), a server fo
 | `rulebooks/cannonfire` | Cannon Fire, two tanks shelling each other, on a parlor only (`Cannon Fire [ParlorNet]`) | 1.1.2 |
 | `rulebooks/backgammon` | Backgammon with the doubling cube, on a parlor only (`Backgammon [ParlorNet]`) | 1.1.2 |
 | `rulebooks/common` | the code and the messages the game rulebooks share (`rb.c`, `rb.h`), and GameMaster's `GMRZ` resource type (`GMRZ.r`), which every rulebook here uses | |
-| `rulebooks/installer` | Install ParlorNet Rulebooks: the EUP description (`rulebooks.ini`) and its first screen (`About.txt`) | 1.7 |
+| `rulebooks/installer` | Install ParlorNet Rulebooks: the EUP description (`rulebooks.ini`) and its first screen (`About.txt`) | 1.8 |
 | `release` | the READMEs of the ParlorNet rulebook and the game rulebooks, which ParlorNet's docs site serves with the installer | |
 
 Each rulebook's own README says how it plays, the messages it sends and how its game record is kept.
@@ -28,7 +28,7 @@ A Mac Plus or later with System 6.0 or later, and GameMaster 1.0.0. Playing on a
 
 The rulebooks talk to the GameMaster extension of the ParlorNet server (`adapters/gamemaster.py` in the ParlorNet repository), which listens on port 6508. These versions work with the server as of November 2026:
 
-- The ParlorNet rulebook 0.6 opens its connection with `PARLORNET/1`, the first version of ParlorNet's client protocol, and the extension carries every GameMaster connection inside that one connection. From 0.4 the rulebook also names the program and the Mac with the protocol's `CLI PROG` and `CLI MACH`; the extension accepts a rulebook that does not. Version 0.5 adds Backgammon to the games its window starts. Version 0.6 knows Grid Words as `gridwords/1 standard` in the invitations and tables the parlor lists.
+- The ParlorNet rulebook 0.7 opens its connection with `PARLORNET/1`, the first version of ParlorNet's client protocol, and the extension carries every GameMaster connection inside that one connection. Every line in that connection is fields separated by a TAB character. The rulebook signs in with `SIGNIN`, asks for players, invitations and tables with `WHO`, `INVITATIONS` and `TBL`, and ends with `SIGNOUT`. It reads no other form, and neither does the extension. From 0.4 the rulebook also names the program and the Mac with `IDENTIFY PROGRAM` and `IDENTIFY MACHINE`, and the extension accepts a rulebook that does not. Version 0.5 adds Backgammon to the games its window starts. Version 0.6 knows Grid Words as `gridwords/1 standard` in the invitations and tables the parlor lists. Version 0.7 speaks the TAB form described above, and the earlier versions speak the older lines, which the extension no longer reads.
 - The game rulebooks 1.1.2, which are all of them but Grid Words, carry version `0x0112` in their `GMRZ` resource and connect to versions from `0x0100` on. Grid Words 1.2.1 carries `0x0121` and connects to the same versions. It draws the board and the letter values of the table's ruleset, which the extension sends as `SQ` and `LV`, and it draws a plain board until they come. Backgammon starts at 1.1.1 with the others, and plays only with an extension that knows its ID string, `Backgammon [ParlorNet]`. The extension plays a rulebook whose oldest connectable version is at most 1.0.0 and whose own version is at least 1.0.0, and it sends a whole position (`POS` ... `POE`) to rulebooks from 1.1.0, which is what lets a game be resumed.
 - GameMaster's own Othello, Dots&Boxes and BattleShips rulebooks play through the ParlorNet rulebook too.
 
@@ -54,13 +54,13 @@ tools/build.sh
 
 It writes `build/parlornet-rulebook.bin` and the same for each game rulebook (`build/checkers-rulebook.bin`, ..., `build/backgammon-rulebook.bin`), which go into the installer. EUP writes the installer as `build/parlornet-rulebooks-installer.bin` and `.hqx`, and the build script puts it on an 800K HFS disk image, `build/parlornet-rulebooks-installer.dsk`, with the hfsutils of the same Retro68 image. The dates in the rulebooks and on the disk are set to their release dates by `tools/patcher_dates.py`, and the installer's by `SOURCE_DATE_EPOCH`, so the same source always gives the same files. The build also copies the three release files to `build/release/` and prints their SHA-256 sums. `RETRO68_IMAGE` names another toolchain image, and `EUP` an `eup` command to use instead of the pinned one.
 
-`python3 -m unittest discover -s tests` checks the sources, the versions, the build script, the workflows and the READMEs in `release/`, and the built files once `tools/build.sh` has run. It checks that the disk image is an 800K HFS volume holding both forks of the installer.
+`python3 -m unittest discover -s tests` checks the sources, the versions, the build script, the workflows and the READMEs in `release/`, and the built files once `tools/build.sh` has run. It checks that the disk image is an 800K HFS volume holding both forks of the installer. `tests/test_lobby.py` builds the lobby and the tunnel for the machine that runs the tests, with the Toolbox stubbed (`tests/lobby_host`), and drives them against a scripted parlor that answers with the lines the ParlorNet server sends. The same program can sign in to a real server, since the host and port are commands it reads.
 
 ## Branches and releases
 
 Changes go into `dev` by pull request, squashed; `main` takes only merges from `dev`, which is how a release is made. Every pull request and every push to `dev` or `main` builds and tests (`.github/workflows/ci.yml`) and keeps the three files as a workflow artifact, and a pull request into `main` fails unless it comes from `dev`. Builds of `dev` are not published as releases.
 
-A push to `main` whose installer version (the one in `rulebooks/installer/rulebooks.ini`) has no release yet runs the release (`.github/workflows/release.yml`). It builds the files the same way, runs the tests, tags the commit `v<version>` (`v1.7` for Install ParlorNet Rulebooks 1.7), and publishes a GitHub Release with the installer's `.hqx`, `.bin` and `.dsk` and nothing else. The release notes link each file and give its SHA-256. ParlorNet's docs site takes the three files from that release, at a tag it pins, and checks each file's SHA-256 before it serves it.
+A push to `main` whose installer version (the one in `rulebooks/installer/rulebooks.ini`) has no release yet runs the release (`.github/workflows/release.yml`). It builds the files the same way, runs the tests, tags the commit `v<version>` (`v1.8` for Install ParlorNet Rulebooks 1.8), and publishes a GitHub Release with the installer's `.hqx`, `.bin` and `.dsk` and nothing else. The release notes link each file and give its SHA-256. ParlorNet's docs site takes the three files from that release, at a tag it pins, and checks each file's SHA-256 before it serves it.
 
 ## License and notices
 

@@ -1,4 +1,4 @@
-ParlorNet rulebook for GameMaster 0.6
+ParlorNet rulebook for GameMaster 0.7
 =====================================
 
 This rulebook for GameMaster 1.0.0, the Macintosh game program of 1991,
@@ -40,7 +40,8 @@ Using it
 2. Open GameMaster and choose File > New Game > ParlorNet.
 3. The Server field holds the parlor's name and the Port field its GameMaster
    port, 6508. Type your name on that parlor and click Sign in. If the parlor
-   asks for a password or a code, type it and click OK.
+   asks for a password or a code, type it and click OK. A password has 8 to
+   28 characters.
 4. The window has three tabs. On New game, choose a game, then pick the
    opponent from the Opponent menu: Bot, the first choice; Wait for
    opponent, for whoever joins your table; one of the players online; or

@@ -57,10 +57,14 @@ static short gAskN;
 static Boolean gAskPending;
 static unsigned short gHave = 0xFFFF;
 
+#ifdef HOST_TEST
+Ptr A5(void);                   /* the test that compiles this file on another machine supplies its own */
+#else
 static Ptr A5(void)
 {
 	return *(Ptr *)0x904;       /* CurrentA5 */
 }
+#endif
 
 /* ---- checking GameMaster ---------------------------------------------------------------------------- */
 
@@ -169,21 +173,35 @@ short TunnelGames(void)
 
 /* ---- the parlor connection ---------------------------------------------------------------------------- */
 
-static char gIn[160];
+static char gIn[kLineMax + 1];
 static short gInLen;
 static Boolean gPumping;
 
-OSErr SendLine(const char *text)
+/* One line to the parlor: the n fields joined by TAB, and the line ending. A TAB inside a field becomes four spaces,
+   so that a field never holds one. A line is cut at kLineMax characters, the most the parlor reads. */
+OSErr SendFields(short n, const char *const *fields)
 {
-	char out[90];
-	short n = strlen(text);
+	char out[kLineMax + 2];
+	short used = 0, i;
+	const char *p;
 
-	if (n > 86)
-		n = 86;
-	memcpy(out, text, n);
-	out[n++] = '\r';
-	out[n++] = '\n';
-	return TcpSend(out, n);
+	for (i = 0; i < n; i++) {
+		if (i && used < kLineMax)
+			out[used++] = '\t';
+		for (p = fields[i]; *p && used < kLineMax; p++) {
+			if (*p != '\t')
+				out[used++] = *p;
+			else {
+				short k;
+
+				for (k = 0; k < 4 && used < kLineMax; k++)
+					out[used++] = ' ';
+			}
+		}
+	}
+	out[used++] = '\r';
+	out[used++] = '\n';
+	return TcpSend(out, used);
 }
 
 static void Num(char *p, short v)
@@ -200,17 +218,17 @@ static void Num(char *p, short v)
 	*p = 0;
 }
 
+/* GMO, GMS and GMX: the verb, the connection's number and, when there is one, a third field */
 static void Send3(const char *verb, short a, const char *rest)
 {
-	char line[64];
+	char num[8];
+	const char *f[3];
 
-	strcpy(line, verb);
-	Num(line + strlen(line), a);
-	if (rest) {
-		strcat(line, " ");
-		strcat(line, rest);
-	}
-	SendLine(line);
+	Num(num, a);
+	f[0] = verb;
+	f[1] = num;
+	f[2] = rest;
+	SendFields(rest ? 3 : 2, f);
 }
 
 static short HexVal(char c)
@@ -224,14 +242,14 @@ static short HexVal(char c)
 	return -1;
 }
 
-/* A tunnel line: GMK c, GMD c hex, GMX c. */
+/* A tunnel line, its fields separated by TAB: GMK c, GMD c hex, GMX c. */
 static void TunnelLine(char *line)
 {
 	short n = line[4] - '0', hi, lo;
 	Slot *s;
 	char *p;
 
-	if (n < 1 || n > kSlots || (line[5] != ' ' && line[5] != 0))
+	if (n < 1 || n > kSlots || (line[5] != '\t' && line[5] != 0))
 		return;
 	s = &gSlots[n - 1];
 	if (!s->gm)
@@ -250,7 +268,7 @@ static void TunnelLine(char *line)
 
 static void DoLine(char *line)
 {
-	if (line[0] == 'G' && line[1] == 'M' && (line[2] == 'K' || line[2] == 'D' || line[2] == 'X') && line[3] == ' ')
+	if (line[0] == 'G' && line[1] == 'M' && (line[2] == 'K' || line[2] == 'D' || line[2] == 'X') && line[3] == '\t')
 		TunnelLine(line);
 	else
 		LobbyLine(line);
@@ -327,9 +345,9 @@ static pascal short HSendData(GMConn *c, Ptr data, long n)
 		return -23008;
 	while (n > 0 && err == noErr) {
 		k = n > kHexPerLine ? kHexPerLine : (short)n;
-		memcpy(out + used, "GMD ", 4);
+		memcpy(out + used, "GMD\t", 4);
 		out[used + 4] = '0' + NumberOf(s);
-		out[used + 5] = ' ';
+		out[used + 5] = '\t';
 		used += 6;
 		for (i = 0; i < k; i++) {
 			out[used++] = hex[*p >> 4];
@@ -380,7 +398,7 @@ static pascal short HPlaceCall(Ptr win, GMConn **conn, Boolean *ok, StringPtr na
 	*ok = false;
 	if (!LobbySignedIn() || !(s = NewSlot(win)))
 		return -108;
-	Send3("GMO ", NumberOf(s), gArmedWho);
+	Send3("GMO", NumberOf(s), gArmedWho);
 	*conn = s->gm;
 	*ok = true;
 	memcpy(name, s->gm->name, s->gm->name[0] + 1);
@@ -437,7 +455,7 @@ static pascal void HClose(GMConn **conn)
 	s = SlotOf(c);
 	if (s) {
 		if (!s->eof && TcpIsOpen())
-			Send3("GMX ", NumberOf(s), NULL);
+			Send3("GMX", NumberOf(s), NULL);
 		FreeSlot(s);
 	}
 	DisposePtr((Ptr)c);
@@ -465,7 +483,7 @@ static pascal short HOpenActive(GMConn **conn, Ptr addr, Ptr data)
 	if (!TcpIsOpen() || call < 1 || call > kSlots || !(s = NewSlot(data)))
 		return -108;
 	Num(k, call);
-	Send3("GMS ", NumberOf(s), k);
+	Send3("GMS", NumberOf(s), k);
 	*conn = s->gm;
 	return noErr;
 }
@@ -476,11 +494,13 @@ static const short gEntries[7] = {
 
 static void FlushCaches(void)
 {
+#ifndef HOST_TEST
 	/* 68020 and later keep instructions in a cache: the jump table is code */
 	if (NGetTrapAddress(0xA198, kOSTrapType) != NGetTrapAddress(0xA89F, kToolboxTrapType)) {
 		register long sel __asm__("d0") = 1;
 		__asm__ volatile ("dc.w 0xA198" : "+d"(sel) : : "a0", "a1", "d1", "d2", "memory");
 	}
+#endif
 }
 
 Boolean TunnelInstall(void)
