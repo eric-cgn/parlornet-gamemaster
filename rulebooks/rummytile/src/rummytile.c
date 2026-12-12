@@ -216,7 +216,7 @@ Boolean GameMessage(RBHead *h, const char *m)
 void GameWin(RBHead *h, short seat, const char *how, char *out)
 {
 	strcpy(out, GameSeat(seat));
-	strcat(out, " wins. Scores ");
+	strcat(out, " wins. The scores are ");
 	strcat(out, how);
 	strcat(out, ".");
 }
@@ -314,7 +314,7 @@ void GameDraw(RBHead *h)
 		TileSet *s = &g->sets[k - 1];
 		if (!SetPlace(g, k, &x, &y)) {
 			MoveTo(4, kTableTop + kTableRows * kRowH + 8);
-			RBText("More sets than this window shows.");
+			RBText("This window cannot show all the sets.");
 			break;
 		}
 		for (i = 0; i < s->n; i++) {
@@ -335,7 +335,7 @@ void GameDraw(RBHead *h)
 		short per = kRackW / (kTW + 1);
 		if (i == 2 * per) {
 			MoveTo(kRackLeft, kRackTop + 2 * (kTH + 3) + 10);
-			RBText("More tiles than the rack shows.");
+			RBText("The rack cannot show all your tiles.");
 			break;
 		}
 		TileRect(kRackLeft + (i % per) * (kTW + 1), kRackTop + (i / per) * (kTH + 3), &r);
@@ -360,10 +360,10 @@ void GameDraw(RBHead *h)
 			RBNum(extra, g->tpPoints);
 			strcat(extra, " points");
 		}
-		strcat(extra, strcmp(g->tpCode, "ok") == 0 ? ": the turn counts." :
-			strcmp(g->tpCode, "sets") == 0 ? ": a set is not valid." :
-			strcmp(g->tpCode, "meld") == 0 ? ": a first meld needs 30." :
-			strcmp(g->tpCode, "joker") == 0 ? ": a joker needs its tile." : ".");
+		strcat(extra, strcmp(g->tpCode, "ok") == 0 ? ". The turn counts." :
+			strcmp(g->tpCode, "sets") == 0 ? ". A set is not valid." :
+			strcmp(g->tpCode, "meld") == 0 ? ". A first meld needs 30." :
+			strcmp(g->tpCode, "joker") == 0 ? ". A joker needs its tile." : ".");
 	}
 	RBDrawPanel(h, &panel, "Rummy Tile", extra, 0);
 	y = kRackTop + 2 * (kTH + 3) + 2;
@@ -387,12 +387,11 @@ static Boolean Ready(RBHead *h)
 	Rummy *g = (Rummy *)h;
 
 	if (!h->connected) {
-		RBNote(h, "Rummy Tile plays on a ParlorNet parlor, which deals the tiles: start it from the ParlorNet "
-			"window.");
+		RBNote(h, "Rummy Tile is played on a ParlorNet parlor. Start it from the ParlorNet window.");
 		return false;
 	}
 	if (!g->dealt) {
-		RBNote(h, "Waiting for the parlor to deal.");
+		RBNote(h, "The parlor is dealing the tiles.");
 		return false;
 	}
 	if (!RBCanMove(h)) {
@@ -460,7 +459,7 @@ void GameClick(RBHead *h, Point pt)
 					strcat(tok, "-n");
 				} else {
 					SysBeep(10);
-					RBNote(h, "Select tiles of your rack, or a tile of the table, first.");
+					RBNote(h, "First select tiles in your rack or a tile on the table.");
 					return;
 				}
 				GameClear(h);
@@ -468,18 +467,18 @@ void GameClick(RBHead *h, Point pt)
 			} else if (i == bSplit || i == bBack || i == bJoin) {
 				if (!g->selSet) {
 					SysBeep(10);
-					RBNote(h, "Select a tile of the table first.");
+					RBNote(h, "First select a tile on the table.");
 					return;
 				}
 				if (i == bJoin) {
 					g->joining = 1;
-					RBNote(h, "Click the set to join this tile's set onto.");
+					RBNote(h, "Click the set you want to join.");
 					return;
 				}
 				if (i == bSplit) {
 					if (g->selPos < 2) {
 						SysBeep(10);
-						RBNote(h, "Select the tile the second set starts with.");
+						RBNote(h, "Select the tile where the second set starts.");
 						return;
 					}
 					tok[0] = 0;

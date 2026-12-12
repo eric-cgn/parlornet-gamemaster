@@ -183,7 +183,7 @@ static short Walk(char *cells, short seat, const unsigned char *sq, short n, cha
 				return 0;
 			}
 		} else {
-			strcpy(why, i ? "the jumps go on from square to square" : "that piece cannot go there");
+			strcpy(why, i ? "that is not a jump" : "that piece cannot go there");
 			return 0;
 		}
 		cells[a - 1] = '.';
@@ -270,7 +270,7 @@ Boolean GameApply(RBHead *h, short seat, const char *move, char *why)
 		return false;
 	}
 	if (seat != h->turn) {
-		strcpy(why, "it is not that side's turn");
+		strcpy(why, "it is not that player's turn");
 		return false;
 	}
 	if (!n) {
@@ -349,7 +349,7 @@ Boolean GameMessage(RBHead *h, const char *m)
 void GameWin(RBHead *h, short seat, const char *how, char *out)
 {
 	strcpy(out, GameSeat(seat));
-	strcat(out, " wins: ");
+	strcat(out, " wins. ");
 	strcat(out, GameSeat(1 - seat));
 	strcat(out, strcmp(how, "captured") == 0 ? " has no pieces left." : " cannot move.");
 }
@@ -525,7 +525,7 @@ void GameClick(RBHead *h, Point pt)
 			g->pathN = 1;
 		} else if (Owner(g->cells[s - 1]) == seat) {
 			SysBeep(10);
-			RBNote(h, AnyJump(g->cells, seat) ? "You must jump: choose a piece that can." : "That piece cannot move.");
+			RBNote(h, AnyJump(g->cells, seat) ? "You must jump. Choose a piece that can." : "That piece cannot move.");
 		} else
 			SysBeep(10);
 		return;
@@ -541,7 +541,7 @@ void GameClick(RBHead *h, Point pt)
 	}
 	g->path[g->pathN++] = s;
 	if (got == 2) {
-		RBNote(h, "Jump on: click the next square.");
+		RBNote(h, "Keep jumping. Click the next square.");
 		return;
 	}
 	Format(g->path, g->pathN, g->cells, move);

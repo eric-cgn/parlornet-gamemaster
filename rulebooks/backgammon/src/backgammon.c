@@ -446,9 +446,9 @@ void GameWin(RBHead *h, short seat, const char *how, char *out)
 		strcat(out, points == 1 ? " point" : " points");
 	}
 	if (strcmp(p, "gammon") == 0)
-		strcat(out, ": a gammon");
+		strcat(out, " with a gammon");
 	else if (strcmp(p, "backgammon") == 0)
-		strcat(out, ": a backgammon");
+		strcat(out, " with a backgammon");
 	strcat(out, ".");
 }
 
@@ -712,13 +712,13 @@ static void Words(Gammon *g, short n, char *extra)
 	if (!h->connected || h->over)
 		return;
 	if (!g->dealt) {
-		strcpy(extra, "Waiting for the parlor.");
+		strcpy(extra, "The parlor is getting the game ready.");
 		return;
 	}
 	if (Mine(h) && g->phase == 'r') {
 		strcpy(extra, "Roll the dice");
 		if (g->may[me]) {
-			strcat(extra, ", or double the cube to ");
+			strcat(extra, " or double the cube to ");
 			RBNum(extra, 2 * g->cube);
 		}
 		strcat(extra, ".");
@@ -726,7 +726,7 @@ static void Words(Gammon *g, short n, char *extra)
 		strcpy(extra, GameSeat(1 - me));
 		strcat(extra, " doubles to ");
 		RBNum(extra, 2 * g->cube);
-		strcat(extra, ". Take it, or drop and lose ");
+		strcat(extra, ". Take it or drop and lose ");
 		RBNum(extra, g->cube);
 		strcat(extra, ".");
 	} else if (Mine(h) && g->phase == 's') {
@@ -736,15 +736,15 @@ static void Words(Gammon *g, short n, char *extra)
 		strcat(extra, g->rsPoints == 1 ? " point." : " points.");
 	} else if (Mine(h) && g->phase == 'm') {
 		if (n == 0)
-			strcpy(extra, g->stageN ? "Done sends the move; Undo takes a step back." : "Done sends the move.");
+			strcpy(extra, g->stageN ? "Done sends the move. Undo takes a step back." : "Done sends the move.");
 		else if (g->sel >= 0)
 			strcpy(extra, "Click where it goes.");
 		else
 			strcpy(extra, "Click a checker, then where it goes.");
 	} else if (g->phase == 't' && h->turn != me) {
-		strcpy(extra, "You double to ");
+		strcpy(extra, "You doubled to ");
 		RBNum(extra, 2 * g->cube);
-		strcat(extra, ": waiting for the answer.");
+		strcat(extra, ". The other side is deciding.");
 	} else if (g->lmSeat >= 0 && (g->lmSeat != me || g->lmPass)) {
 		strcpy(extra, g->lmSeat == me ? "You" : GameSeat(g->lmSeat));
 		strcat(extra, " rolled ");
@@ -887,12 +887,11 @@ static Boolean Ready(RBHead *h)
 	Gammon *g = (Gammon *)h;
 
 	if (!h->connected) {
-		RBNote(h, "Backgammon plays on a ParlorNet parlor, which rolls the dice: start it from the ParlorNet "
-			"window.");
+		RBNote(h, "Backgammon is played on a ParlorNet parlor. Start it from the ParlorNet window.");
 		return false;
 	}
 	if (!g->dealt) {
-		RBNote(h, "Waiting for the parlor.");
+		RBNote(h, "The parlor is getting the game ready.");
 		return false;
 	}
 	if (!RBCanMove(h)) {
@@ -1057,7 +1056,7 @@ void GameClick(RBHead *h, Point pt)
 		return;
 	if (g->phase != 'm') {
 		SysBeep(10);
-		RBNote(h, g->phase == 'r' ? "Roll the dice first." : "Answer first, with the buttons below.");
+		RBNote(h, g->phase == 'r' ? "Roll the dice first." : "Answer with the buttons below first.");
 		return;
 	}
 	n = Legal(g, legal);
@@ -1087,11 +1086,11 @@ void GameClick(RBHead *h, Point pt)
 	}
 	SysBeep(10);
 	if (!n)
-		RBNote(h, "Nothing more to play: click Done.");
+		RBNote(h, "Nothing more can be played. Click Done.");
 	else if (g->sel >= 0)
 		RBNote(h, "That checker cannot go there.");
 	else if (hits > 1)
-		RBNote(h, "More than one checker can go there: click the one to move first.");
+		RBNote(h, "More than one checker can go there. Click the one to move first.");
 	else
 		RBNote(h, "That checker cannot move.");
 }

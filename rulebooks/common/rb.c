@@ -343,7 +343,7 @@ static void Received(RBHead *h, const unsigned char *msg)
 		if (h->pending == 'M' && strcmp(h->sent, m + 2) == 0) {
 			h->pending = 0;
 			if (!Apply(h, h->local, m + 2, why)) {
-				strcpy(line, "The two sides disagree: ");
+				strcpy(line, "The two sides disagree. ");
 				strncat(line, why, 60);
 				RBNote(h, line);
 			}
@@ -354,7 +354,7 @@ static void Received(RBHead *h, const unsigned char *msg)
 				h->offer = 0;
 			h->pending = 0;
 			GameClear(h);
-			strncpy(line, m[1] ? m + 2 : "Refused.", sizeof line - 2);
+			strncpy(line, m[1] ? m + 2 : "The other side refused that.", sizeof line - 2);
 			line[sizeof line - 2] = 0;
 			if (line[0] >= 'a' && line[0] <= 'z')
 				line[0] -= 'a' - 'A';
@@ -433,11 +433,11 @@ static void ResultText(RBHead *h, char *out)
 		strcat(out, GameSeat(1 - seat));
 		strcat(out, " wins.");
 	} else if (strcmp(h->result, "draw agreed") == 0)
-		strcpy(out, "A draw, by agreement.");
+		strcpy(out, "The players agreed to a draw.");
 	else if (strncmp(h->result, "draw", 4) == 0)
-		strcpy(out, "A draw.");
+		strcpy(out, "The game is a draw.");
 	else {
-		strcpy(out, "The game is over: ");
+		strcpy(out, "The game is over. ");
 		strcat(out, h->result);
 	}
 }
@@ -489,15 +489,17 @@ void RBDrawPanel(RBHead *h, const Rect *r, const char *title, const char *extra,
 	if (h->over)
 		ResultText(h, line);
 	else if (h->pending == 'M')
-		strcpy(line, "Sent; waiting for the answer.");
+		strcpy(line, "Your move is being checked.");
+	else if (h->pending == 'G')
+		strcpy(line, "Your resignation is being checked.");
 	else if (h->pending)
-		strcpy(line, "Waiting for the answer.");
+		strcpy(line, "Your answer is being checked.");
 	else if (h->offer == h->local + 1 && h->connected)
-		strcpy(line, "You offer a draw; waiting.");
+		strcpy(line, "You offered a draw.");
 	else if (h->offer)
 		strcpy(line, "Accept the draw?");
 	else if (!h->connected && gParlorOnly)
-		strcpy(line, "It plays on a ParlorNet parlor.");
+		strcpy(line, "This game needs a ParlorNet parlor.");
 	else if (h->connected && h->turn == h->local)
 		strcpy(line, "Your move.");
 	else {
