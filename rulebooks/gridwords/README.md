@@ -28,6 +28,8 @@ The game handle holds the 1024-byte header the game rulebooks share, with the co
 
 `tools/build.sh` builds it with the Retro68 toolchain in Docker, into `build/gridwords-rulebook.bin`, which goes into the installer. The code is one flat code resource (`PROC` 128) of plain 68000 code, from `src/gridwords.c` and `rulebooks/common/rb.c`.
 
+This branch tries three looks of the board. `cmake -DGW_LOOK=A` draws a black board with white tiles, `B` a white board with black tiles, and `C` (the default) today's white board and white tiles. In every look a tile on the square where a play starts covers the start mark.
+
 ## License
 
 MIT; see LICENSE.

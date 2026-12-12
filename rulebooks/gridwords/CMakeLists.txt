@@ -11,6 +11,9 @@ set(RB_NAME "Grid Words")
 set(COMMON ${CMAKE_SOURCE_DIR}/../common)
 
 add_executable(GridWords src/gridwords.c ${COMMON}/rb.c)
+# The look of the board (see the top of src/gridwords.c): cmake -DGW_LOOK=A, B or C.
+set(GW_LOOK "C" CACHE STRING "A black board with white tiles, B white board with black tiles, C white and white")
+target_compile_definitions(GridWords PRIVATE GW_LOOK_${GW_LOOK}=1)
 target_include_directories(GridWords PRIVATE ${COMMON})
 target_compile_options(GridWords PRIVATE -Os -m68000 -fno-zero-initialized-in-bss -Wall -Wno-multichar -Wno-array-bounds)
 set_target_properties(GridWords PROPERTIES OUTPUT_NAME GridWords.flt
