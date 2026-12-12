@@ -30,6 +30,22 @@
 
 #include "rb.h"
 
+/*
+ * The look of the board is chosen when the rulebook is built, with cmake -DGW_LOOK=A, B or C (C when none is
+ * given):
+ *   A  a black board with white tiles: the grid, the bonus labels and the start mark are white on black
+ *   B  a white board with black tiles: the letters and points are white on black
+ *   C  a white board with white tiles
+ * Whatever the look, a tile on the square a play starts from covers the start mark and hides it.
+ */
+#if defined(GW_LOOK_A)
+enum { kDarkBoard = 1, kDarkTiles = 0 };
+#elif defined(GW_LOOK_B)
+enum { kDarkBoard = 0, kDarkTiles = 1 };
+#else
+enum { kDarkBoard = 0, kDarkTiles = 0 };
+#endif
+
 enum { kN = 15, kSq = 15, kLeft = 6, kTop = 6, kTile = 22, kRackX = 246, kRackY = 152 };
 enum { mBuild, mExchange };
 enum { bPlay, bClear, bExchange, bPass, kButtons };
@@ -65,6 +81,7 @@ typedef struct {
 } Grid;
 
 static const Pattern kTL = { { 0x88, 0x22, 0x88, 0x22, 0x88, 0x22, 0x88, 0x22 } };
+static const Pattern kWhite = { { 0, 0, 0, 0, 0, 0, 0, 0 } };
 
 static Rect gButtonRect[kButtons];
 static short gButtonLook[kButtons];
@@ -365,6 +382,35 @@ static Boolean Used(Grid *g, short slot)
 	return false;
 }
 
+/* the mark on the square a play starts from: a triangle pointing the way the word goes. It is drawn only on an
+   empty square, so no tile ever has it under it. */
+static void StartMark(Grid *g, const Rect *r)
+{
+	PolyHandle tri = OpenPoly();
+	short x = r->left, y = r->top;
+
+	if (g->across) {
+		MoveTo(x + 4, y + 3);
+		LineTo(x + 12, y + 7);
+		LineTo(x + 4, y + 11);
+	} else {
+		MoveTo(x + 3, y + 4);
+		LineTo(x + 11, y + 4);
+		LineTo(x + 7, y + 12);
+	}
+	ClosePoly();
+	InvertPoly(tri);
+	KillPoly(tri);
+}
+
+/* a pen for the board's lines: black, or white on a black board */
+static void BoardPen(void)
+{
+	PenNormal();
+	if (kDarkBoard)
+		PenPat(&kWhite);
+}
+
 void GameDraw(RBHead *h)
 {
 	Grid *g = (Grid *)h;
@@ -372,27 +418,44 @@ void GameDraw(RBHead *h)
 	Rect r, panel;
 	char c, extra[64], t[8];
 	Boolean mine = h->connected && h->turn == h->local && !h->over;
+	Boolean pending, showStart = g->start >= 0 && mine && g->mode == mBuild && !g->placedN;     /* the start mark shows */
 
+	if (kDarkBoard) {
+		SetRect(&r, kLeft, kTop, kLeft + kN * kSq + 1, kTop + kN * kSq + 1);
+		PaintRect(&r);
+	}
 	for (sq = 0; sq < kN * kN; sq++) {
 		SquareRect(sq, &r);
 		c = On(g, sq);
 		if (c) {
-			EraseRect(&r);
+			EraseRect(&r);              /* a tile hides whatever is on its square */
 			FrameRect(&r);
 			Letter(&r, c, false);
-			if (!g->board[sq])
-				InvertRect(&r);         /* a tile of the play being built */
+			pending = !g->board[sq];
+			if (pending && kDarkBoard) {            /* a tile of the play being built: a second outline */
+				Rect q = r;
+				InsetRect(&q, 1, 1);
+				FrameRect(&q);
+			} else if (kDarkTiles != pending)
+				InvertRect(&r);         /* a dark tile, or a tile of the play being built, which is the other way */
 		} else {
 			char k = g->squares[sq];
+			BoardPen();
 			FrameRect(&r);
 			if (k && k != '.') {        /* the bonus in words: 3W, 2W, 3L, 2L */
 				char t[3];
 				t[0] = k == 'T' || k == 't' ? '3' : '2';
 				t[1] = k == 'T' || k == 'D' ? 'W' : 'L';
 				t[2] = 0;
+				if (kDarkBoard)
+					TextMode(srcBic);
 				MoveTo((r.left + r.right - TextWidth(t, 0, 2)) / 2, r.bottom - 4);
 				RBText(t);
+				TextMode(srcOr);
 			}
+			PenNormal();
+			if (showStart && sq == g->start)       /* where the play starts, and its direction */
+				StartMark(g, &r);
 		}
 	}
 	if (g->lastSq >= 0 && !g->placedN) {
@@ -401,27 +464,9 @@ void GameDraw(RBHead *h)
 		SquareRect(g->lastSq + (g->lastLen - 1) * (g->lastAcross ? 1 : kN), &b);
 		UnionRect(&a, &b, &r);
 		InsetRect(&r, -1, -1);
+		BoardPen();
 		FrameRect(&r);
-	}
-	if (g->start >= 0 && mine && g->mode == mBuild && !g->placedN) {     /* where the play starts, and its direction */
-		PolyHandle tri;
-		short x, y;
-		SquareRect(g->start, &r);
-		x = r.left;
-		y = r.top;
-		tri = OpenPoly();
-		if (g->across) {
-			MoveTo(x + 4, y + 3);
-			LineTo(x + 12, y + 7);
-			LineTo(x + 4, y + 11);
-		} else {
-			MoveTo(x + 3, y + 4);
-			LineTo(x + 11, y + 4);
-			LineTo(x + 7, y + 12);
-		}
-		ClosePoly();
-		InvertPoly(tri);
-		KillPoly(tri);
+		PenNormal();
 	}
 	/* the panel, the rack and the buttons */
 	SetRect(&panel, kRackX, kTop, gPlayW - 6, kRackY - 8);
@@ -454,6 +499,8 @@ void GameDraw(RBHead *h)
 				RBBody();
 			}
 		}
+		if (kDarkTiles)
+			InvertRect(&r);
 		if (g->mode == mExchange && (g->marked & (1 << i)))
 			InvertRect(&r);
 	}
