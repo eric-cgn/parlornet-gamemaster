@@ -14,7 +14,7 @@ A game on one Mac, not connected, lets the two players take turns at it.
 
 ## Messages
 
-A move shows on the board only when the other side has accepted it. On a parlor that is the server, which plays it at the table and refuses anything the rules do not allow. Between two Macs it is the other copy of this rulebook, which checks it by the same rules. The messages are the ones every ParlorNet game rulebook uses (`rulebooks/common/rb.h`):
+A move shows on the board only when the other side has accepted it. On a parlor that is the server, which plays it at the table. Between two Macs it is the other copy of this rulebook, which checks it by the same rules. The messages are the ones every ParlorNet game rulebook uses (`rulebooks/common/rb.h`):
 
 | Message | Meaning |
 |---|---|

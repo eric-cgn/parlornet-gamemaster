@@ -45,7 +45,7 @@ Using it
    28 characters.
 4. The window has three tabs. On New game, choose a game and pick an opponent
    from the Opponent menu. Choose Bot to play the bot, or Wait for opponent
-   to wait for whoever joins your table. You can also choose one of the
+   to hold your table for whoever joins. You can also choose one of the
    players online, or Other... to type the name of any player, online or
    not. The button beside the menu says what you are about to play, such as
    "Othello vs the bot". Click it. GameMaster opens the game, connected, and
@@ -56,12 +56,12 @@ Using it
    the tab shows how many. Click Resume to open one of ParlorNet's own games
    in GameMaster where it stands. GameMaster cannot take up Othello,
    Dots&Boxes and BattleShips halfway, so play those on the web or by telnet.
-7. All games lists the tables where someone waits for a player, each with a
-   Join button, and the games other players are playing.
+7. All games lists the tables where someone is waiting for a player, each
+   with a Join button, and the games other players are playing.
 8. Sign out ends your sign-in and the games you started through it.
 
-Keep the ParlorNet window open while you play. Closing it or signing out ends
-the games you started from it. A game you took up with Resume stays at its
+Keep the ParlorNet window open while you play. Closing it ends the games
+you started from it. A game you took up with Resume stays at its
 table, and you can take it up again.
 
 
@@ -70,10 +70,10 @@ How it works
 
 GameMaster sends all of its network traffic through one part of its code.
 While the ParlorNet window is open, the rulebook sends the games it starts
-over the window's single connection to the parlor. Every other connection
-still goes through GameMaster as before, so calls you make yourself with
-Game > Connect work as before. The rulebook writes nothing to GameMaster or
-to any file, and closing the window puts everything back.
+over the window's single connection to the parlor. Every other connection,
+including calls you make with Game > Connect, still goes through GameMaster.
+The rulebook writes nothing to GameMaster or to any file, and closing the
+window puts everything back.
 
 The parlor checks your sign-in against its own accounts. A game that comes
 over your signed-in connection is yours. Your Mac's address and name play no
@@ -92,7 +92,7 @@ GameMaster
 ----------
 
 GameMaster is by Rhys Hollow, with Peter N. Lewis and Quinn. This rulebook is
-not affiliated with them and contains none of GameMaster.
+not affiliated with them.
 
 
 License

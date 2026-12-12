@@ -12,7 +12,7 @@ A Mac Plus or later with System 6.0 or later, GameMaster 1.0.0, and the ParlorNe
 
 Your checkers are at the bottom, with your home board on the right: you move from the top left round to the bottom right and bear off into the tray at the right. White's checkers are drawn white and Black's black; the colors go by seat, and whoever wins the opening roll moves first. A point holding more than five checkers shows five, and the fifth has a number on it: how many checkers it stands for, itself and the ones not drawn under it (2 for six, 4 for eight). The number is black on a white checker and cut out of a black one, and the bar does the same. Checkers on the bar sit on the middle bar, yours below the middle and the other player's above it, and checkers borne off are slabs in the tray, yours from the bottom. The cube sits on the bar showing 64 until someone doubles; then it moves into the tray on its owner's side with its value. The dice of the turn are on the mover's side of the board, four for doubles, and each is drawn faint once it is played. Small marks at the tips of the points show the last turn played, hollow where a checker left and filled where it went.
 
-**Home left** draws the mirror image, with your home board and the tray on the left; **Home right** puts them back. The points and the moves stay the same. H on the keyboard does the same. The parlor keeps the choice with your name and draws your next game that way.
+**Home left** draws the mirror image, with your home board and the tray on the left; **Home right** puts them back. H on the keyboard does the same. The parlor keeps the choice with your name and draws your next game that way.
 
 ## Playing
 
@@ -20,7 +20,7 @@ When your turn starts with the cube in reach, click **Roll**, or the small **Dou
 
 When the other player doubles, **Take** plays on at the new value and gives you the cube, and **Drop** gives up the game at the old value. When the other player offers to resign, **Accept** ends the game with the points offered and **Reject** plays on. **Resign** is a small button at the bottom right of the panel, away from the others, and it asks for a second click. The panel also says what you rolled when no step could be played (the parlor passes the turn), and the pip counts.
 
-Roll, and Done once nothing more can be played, are the default button, with the heavy outline, and Return or Enter presses it. At any other time Return does nothing, so a stray Return never sends a turn with dice still to play. On the keyboard, R also rolls, D also sends a finished turn, U or Delete takes a step back, and H turns the board round.
+Roll, and Done once nothing more can be played, are the default button, with the heavy outline, and Return or Enter presses it. At any other time Return does nothing. On the keyboard, R also rolls, D also sends a finished turn, U or Delete takes a step back, and H turns the board round.
 
 ## Messages and record
 

@@ -14,9 +14,9 @@ Rummy Tile is tile rummy for two by the standard rules. It plays only on a parlo
 Cannon Fire has two tanks shelling each other across a landscape. It plays only on a parlor, which flies the shells.
 Backgammon follows the standard rules with the doubling cube. It plays only on a parlor, which rolls the dice and checks every turn.
 
-Click Continue. Install Location should name the folder that holds GameMaster. If it does not, click Choose... and pick that folder. The rulebooks go in that folder, next to GameMaster. Then click Install, open GameMaster and choose File > New Game.
+Click Continue. Install Location should name the folder that holds GameMaster. If it does not, click Choose... and pick that folder. Then click Install, open GameMaster and choose File > New Game.
 
-GameMaster's own rulebooks stay as they are. Othello, Dots&Boxes and BattleShips play on a parlor with GameMaster's own rulebooks of those names.
+Othello, Dots&Boxes and BattleShips play on a parlor with GameMaster's own rulebooks of those names.
 
 The ParlorNet rulebooks are free software under the MIT license. The source and the license are at https://github.com/eric-cgn/parlornet-gamemaster
 
