@@ -93,7 +93,7 @@ Boolean GameApply(RBHead *h, short seat, const char *move, char *why)
 		return false;
 	}
 	if (seat != h->turn) {
-		strcpy(why, "it is not that side's turn");
+		strcpy(why, "it is not that player's turn");
 		return false;
 	}
 	if (move[0] < '1' || move[0] > '6' || move[1]) {
@@ -146,7 +146,7 @@ Boolean GameApply(RBHead *h, short seat, const char *move, char *why)
 	}
 	h->turn = again ? seat : 1 - seat;
 	if (again && (!h->connected || seat == h->local))
-		RBNote(h, "The last seed went into your store: move again.");
+		RBNote(h, "The last seed went into your store. Move again.");
 	return true;
 }
 
@@ -200,7 +200,7 @@ Boolean GameMessage(RBHead *h, const char *m)
 void GameWin(RBHead *h, short seat, const char *how, char *out)
 {
 	strcpy(out, GameSeat(seat));
-	strcat(out, " wins, ");
+	strcat(out, " wins ");
 	strcat(out, how);
 	strcat(out, ".");
 }
@@ -271,9 +271,9 @@ void GameDraw(RBHead *h)
 		}
 	MoveTo(kLeft, gPlayH - 8);
 	RBText(GameSeat(1 - bottom));
-	RBText(" plays the top row; ");
+	RBText(" plays the top row. ");
 	RBText(GameSeat(bottom));
-	RBText(" the bottom.");
+	RBText(" plays the bottom.");
 	SetRect(&panel, kLeft + 8 * (kPit + kGap) + 8, kTop - 16, gPlayW - 6, gPlayH - 2);
 	extra[0] = 0;
 	strcat(extra, "Stores: South ");
@@ -306,7 +306,7 @@ found:
 	}
 	if (row != mine) {
 		SysBeep(10);
-		RBNote(h, mine ? "Your pits are the bottom row." : "It is North's turn: play from the top row.");
+		RBNote(h, mine ? "Your pits are the bottom row." : "It is North's turn. Click a pit in the top row.");
 		return;
 	}
 	pit = mine ? col + 1 : 6 - col;

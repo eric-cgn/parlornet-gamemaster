@@ -219,7 +219,7 @@ class Releases(unittest.TestCase):
     def test_parlornet_rulebook_readme(self):
         readme = read("release", "parlornet-rulebook-readme.txt")
         self.assertTrue(readme.startswith("ParlorNet rulebook for GameMaster %s\n" % LOBBY_VERSION))
-        self.assertIn("A Mac Plus or later with System 6.0 or later", readme)
+        self.assertIn("You need a Mac Plus or later with System 6.0 or later", readme)
         self.assertTrue(all(len(l) <= 78 for l in readme.splitlines()))
         self.assertIn("MIT License", readme)
 

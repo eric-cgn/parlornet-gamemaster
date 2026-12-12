@@ -422,9 +422,9 @@ static void DrawNewTab(void)
 		DrawFit(text, gButtonRect[bAccept].left - 20);
 		if (gInviteN > 1) {
 			MoveTo(12, gButtonRect[bAccept].bottom + 12);
-			text[0] = 0;
+			strcpy(text, "You have ");
 			Num(text, gInviteN - 1);
-			strcat(text, gInviteN > 2 ? " more invitations follow." : " more invitation follows.");
+			strcat(text, gInviteN > 2 ? " more invitations." : " more invitation.");
 			DrawC(text);
 		}
 	} else {
@@ -472,7 +472,7 @@ static void DrawMineTab(void)
 		strcat(text, " more are listed on the web.");
 		DrawC(text);
 	} else if (others)
-		DrawC("Othello, Dots&Boxes and BattleShips go on on the web or by telnet.");
+		DrawC("Play Othello, Dots&Boxes and BattleShips on the web or by telnet.");
 }
 
 static void DrawAllTab(void)
@@ -499,10 +499,10 @@ static void DrawAllTab(void)
 	}
 	for (i = 0; i < n && i < kWaitShown; i++, y += 20) {
 		Row *w = &gRows[rWait][i];
-		strcpy(text, gGames[w->game].name);
-		strcat(text, ": ");
-		strcat(text, w->a);
-		strcat(text, " waits. Table ");
+		strcpy(text, w->a);
+		strcat(text, " waits to play ");
+		strcat(text, gGames[w->game].name);
+		strcat(text, ". Table ");
 		strcat(text, w->table);
 		strcat(text, ".");
 		MoveTo(12, y + 12);
@@ -523,11 +523,11 @@ static void DrawAllTab(void)
 	}
 	for (i = 0; i < n && y + 12 < gPane.bottom - 2; i++, y += 12) {
 		Row *w = &gRows[rPlay][i];
-		strcpy(text, gGames[w->game].name);
-		strcat(text, ": ");
-		strcat(text, w->a);
+		strcpy(text, w->a);
 		strcat(text, " and ");
 		strcat(text, w->b);
+		strcat(text, " play ");
+		strcat(text, gGames[w->game].name);
 		strcat(text, ". Table ");
 		strcat(text, w->table);
 		strcat(text, ".");
@@ -845,7 +845,7 @@ static void Answered(Boolean ok)
 			strcpy(text, gInvites[gInviteN - 1].from);
 			strcat(text, " invites you to ");
 			strcat(text, gGames[gInvites[gInviteN - 1].game].name);
-			strcat(text, ": see New game.");
+			strcat(text, ". Click the New game tab.");
 			LobbyNote(text);
 		} else if (changed)
 			DrawAll();
@@ -951,8 +951,8 @@ void LobbyLine(char *line)
 		gFields[fAnswer].text[0] = 0;
 		Go(sAsking);
 	} else if (strcmp(verb, "OK") == 0 && gState == sSigning) {
-		LobbyNote("Signed in. New game starts a game; Your games takes up one you are playing; All games shows "
-			"who waits for a player.");
+		LobbyNote("You are signed in. Use New game to start a game, Your games to take up a game you are "
+			"playing, and All games to see who is waiting.");
 		gPolled = 0;
 		gTab = tNew;
 		Go(sLobby);
@@ -977,7 +977,7 @@ void LobbyLine(char *line)
 			while (*t == ' ')
 				t++;
 		}
-		LobbyNote(*t ? t : "The parlor turned the sign-in down.");
+		LobbyNote(*t ? t : "The parlor did not accept the sign-in.");
 		SignOut();
 	} else if (gState != sLobby || !gReqN) {
 		return;
@@ -1003,13 +1003,13 @@ static void SignIn(void)
 	char *p;
 
 	if (!gFields[fName].text[0]) {
-		LobbyNote("Type your name on the parlor first.");
+		LobbyNote("Type your name first.");
 		return;
 	}
 	for (p = gFields[fPort].text; *p >= '0' && *p <= '9'; p++)
 		port = port * 10 + (*p - '0');
 	if (*p || port < 1 || port > 65535) {
-		LobbyNote("The port is a number from 1 to 65535.");
+		LobbyNote("The port must be a number from 1 to 65535.");
 		return;
 	}
 	host[0] = strlen(gFields[fHost].text);
@@ -1023,12 +1023,12 @@ static void SignIn(void)
 	if (err == noErr)
 		err = TcpSend("PARLORNET/1\r\n", 13);     /* the opening, as on the core's public port */
 	if (err == fnfErr || err == resNotFound) {
-		LobbyNote("This Mac has no MacTCP (or TCP/IP control panel), so it cannot reach a parlor.");
+		LobbyNote("This Mac has no MacTCP or TCP/IP control panel. It cannot reach a parlor.");
 		TcpClose();
 		Go(sOffline);
 	} else if (err != noErr) {
 		char text[64];
-		strcpy(text, lookup ? "Could not look up the parlor's name (error " : "Could not reach the parlor (error ");
+		strcpy(text, lookup ? "This Mac could not look up the parlor's name (error " : "This Mac could not reach the parlor (error ");
 		i = strlen(text);
 		text[i] = 0;
 		Num(text, err);
@@ -1054,7 +1054,7 @@ static void Answer(void)
 static void Play(const unsigned char *id, const char *who)
 {
 	if (!gHooked) {
-		LobbyNote("This copy of GameMaster is not GameMaster 1.0.0 as released, so games cannot start here.");
+		LobbyNote("This copy of GameMaster is not GameMaster 1.0.0 as released. Games cannot start from here.");
 		return;
 	}
 	TunnelStart(id, who);
@@ -1141,7 +1141,7 @@ static Boolean AskName(char *out)
 	p = *items + 2;
 	p = Item(p, 72, 186, 92, 256, 4, "OK");                     /* button */
 	p = Item(p, 72, 110, 92, 176, 4, "Cancel");
-	p = Item(p, 10, 14, 42, 256, 8 + 128, "The name of the player to invite (online or not):");
+	p = Item(p, 10, 14, 42, 256, 8 + 128, "Type the name of a player to invite. Offline is fine.");
 	p = Item(p, 46, 16, 62, 254, 16, "");                       /* edit text */
 	p = Item(p, 0, 0, 0, 0, 0 + 128, "");                       /* the outline of OK */
 	*(short *)*items = 5 - 1;
@@ -1249,7 +1249,7 @@ static void OpponentMenu(void)
 		if (AskName(name)) {
 			if (!NameOK(name)) {
 				SysBeep(10);
-				LobbyNote("A name is 1 to 12 letters, digits, _ or -.");
+				LobbyNote("A name has 1 to 12 letters, digits, _ or -.");
 			} else if (Same(name, gMe)) {
 				SysBeep(10);
 				LobbyNote("You cannot play yourself.");
@@ -1306,11 +1306,11 @@ static Boolean RowClick(Point pt)
 			if (!PtInRect(pt, &r) || !gGames[w->game].resumes)
 				continue;
 			if (Track(&r)) {
-				strcpy(text, "Taking up ");
+				strcpy(text, "Taking up your ");
 				strcat(text, gGames[w->game].name);
-				strcat(text, " at table ");
+				strcat(text, " game at table ");
 				strcat(text, w->table);
-				strcat(text, ", as it stands.");
+				strcat(text, ".");
 				LobbyNote(text);
 				strcpy(who, "@");
 				strcat(who, w->table);
@@ -1392,7 +1392,7 @@ static void Click(Point pt)
 			case bAccept:
 				if (gInviteN) {
 					char text[80];
-					strcpy(text, "Taking ");
+					strcpy(text, "Accepting ");
 					strcat(text, gInvites[0].from);
 					strcat(text, "'s invitation to ");
 					strcat(text, gGames[gInvites[0].game].name);
@@ -1415,9 +1415,9 @@ static void Click(Point pt)
 				break;
 			case bSignOut:
 				if (TunnelGames())
-					LobbyNote("Your games through ParlorNet end with the sign-out.");
+					LobbyNote("Your open ParlorNet games end when you sign out.");
 				SignOut();
-				LobbyNote("Signed out.");
+				LobbyNote("You are signed out.");
 				break;
 			}
 			return;
@@ -1481,7 +1481,7 @@ static void OpenLobby(GameEvent *ev)
 	SetDialogItem((DialogPtr)gWin, 1, type, (Handle)DrawItem, &r);
 	gHooked = TunnelInstall();
 	if (!gHooked)
-		LobbyNote("This copy of GameMaster is not GameMaster 1.0.0 as released: the lobby works, games do not.");
+		LobbyNote("This copy of GameMaster is not GameMaster 1.0.0 as released. This window opens, but games cannot start.");
 	for (i = 0; i < kGames; i++)
 		ids[i] = gGames[i].id;
 	TunnelAskInstalled(ids, kGames);

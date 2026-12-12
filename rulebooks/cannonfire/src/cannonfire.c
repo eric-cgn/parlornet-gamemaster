@@ -176,7 +176,7 @@ void GamePosition(RBHead *h)
 void GameWin(RBHead *h, short seat, const char *how, char *out)
 {
 	strcpy(out, GameSeat(seat));
-	strcat(out, " wins. Points ");
+	strcat(out, " wins. The points are ");
 	strcat(out, how);
 	strcat(out, ".");
 }
@@ -305,7 +305,7 @@ void GameDraw(RBHead *h)
 		kRBPush);
 	if (mine) {
 		MoveTo(kLeft, kBase + 92);
-		RBText("Arrow keys aim: left and right the angle, up and down the power; Return fires.");
+		RBText("Left and right arrows set the angle. Up and down set the power. Return fires.");
 	}
 	SetRect(&panel, 300, kBase + 4, gPlayW - 4, gPlayH - 2);
 	extra[0] = 0;
@@ -328,12 +328,11 @@ static Boolean Ready(RBHead *h)
 	Cannon *g = (Cannon *)h;
 
 	if (!h->connected) {
-		RBNote(h, "Cannon Fire plays on a ParlorNet parlor, which flies the shells: start it from the ParlorNet "
-			"window.");
+		RBNote(h, "Cannon Fire is played on a ParlorNet parlor. Start it from the ParlorNet window.");
 		return false;
 	}
 	if (!g->w) {
-		RBNote(h, "Waiting for the parlor.");
+		RBNote(h, "The parlor is getting the game ready.");
 		return false;
 	}
 	if (!RBCanMove(h)) {

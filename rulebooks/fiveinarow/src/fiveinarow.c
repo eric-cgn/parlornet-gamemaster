@@ -109,7 +109,7 @@ Boolean GameApply(RBHead *h, short seat, const char *move, char *why)
 		return false;
 	}
 	if (seat != h->turn) {
-		strcpy(why, "it is not that side's turn");
+		strcpy(why, "it is not that player's turn");
 		return false;
 	}
 	col = move[0] - 'a';
@@ -191,7 +191,7 @@ Boolean GameMessage(RBHead *h, const char *m)
 void GameWin(RBHead *h, short seat, const char *how, char *out)
 {
 	strcpy(out, GameSeat(seat));
-	strcat(out, " wins with five in a row, ");
+	strcat(out, " wins with five in a row at ");
 	strcat(out, how);
 	strcat(out, ".");
 }

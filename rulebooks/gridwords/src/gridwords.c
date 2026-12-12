@@ -148,7 +148,7 @@ Boolean GameApply(RBHead *h, short seat, const char *move, char *why)
 		return false;
 	}
 	if (seat != h->turn) {
-		strcpy(why, "it is not that side's turn");
+		strcpy(why, "it is not that player's turn");
 		return false;
 	}
 	if (strncmp(move, "PASS", 4) == 0 || strncmp(move, "EXCH", 4) == 0) {
@@ -156,14 +156,14 @@ Boolean GameApply(RBHead *h, short seat, const char *move, char *why)
 		return true;
 	}
 	if (strncmp(move, "PLAY ", 5) != 0 || (x = Num(&p)) < 1 || x > kN || (y = Num(&p)) < 1 || y > kN) {
-		strcpy(why, "a move is PLAY x y H|V letters, EXCH or PASS");
+		strcpy(why, "that is not a move in this game");
 		return false;
 	}
 	while (*p == ' ')
 		p++;
 	d = Upper(*p++);
 	if ((d != 'H' && d != 'V') || *p++ != ' ') {
-		strcpy(why, "the direction is H or V");
+		strcpy(why, "a word goes across or down");
 		return false;
 	}
 	dx = d == 'H' ? 1 : kN;
@@ -311,7 +311,7 @@ void GameWin(RBHead *h, short seat, const char *how, char *out)
 	const char *p = how;
 
 	strcpy(out, GameSeat(seat));
-	strcat(out, " wins. Scores ");
+	strcat(out, " wins. The scores are ");
 	while (*p && *p != '/')
 		p++;
 	strncat(out, how, p - how);
@@ -476,12 +476,11 @@ static Boolean Mine(RBHead *h)
 	Grid *g = (Grid *)h;
 
 	if (!h->connected) {
-		RBNote(h, "Grid Words plays on a ParlorNet parlor, which deals the tiles: start it from the ParlorNet "
-			"window.");
+		RBNote(h, "Grid Words is played on a ParlorNet parlor. Start it from the ParlorNet window.");
 		return false;
 	}
 	if (!g->dealt) {
-		RBNote(h, "Waiting for the parlor to deal.");
+		RBNote(h, "The parlor is dealing the tiles.");
 		return false;
 	}
 	if (!RBCanMove(h)) {
@@ -514,7 +513,7 @@ static void Place(RBHead *h, short slot, char as)
 
 	if (sq < 0) {
 		SysBeep(10);
-		RBNote(h, g->start < 0 ? "Click the square the word starts on first." : "The word runs off the board.");
+		RBNote(h, g->start < 0 ? "First click the square where the word starts." : "The word runs off the board.");
 		return;
 	}
 	g->placedSq[g->placedN] = sq;
@@ -572,7 +571,7 @@ static void Play(RBHead *h)
 
 	if (!Token(g, move)) {
 		SysBeep(10);
-		RBNote(h, g->placedN ? "The tiles must make one word, with no gap." : "Place some tiles first.");
+		RBNote(h, g->placedN ? "The tiles must make one word with no gap." : "Place some tiles first.");
 		return;
 	}
 	g->start = -1;
@@ -599,7 +598,7 @@ void GameClick(RBHead *h, Point pt)
 			} else if (g->mode != mExchange) {
 				GameClear(h);
 				g->mode = mExchange;
-				RBNote(h, g->bag < 7 ? "The bag holds fewer than seven tiles: no exchange now."
+				RBNote(h, g->bag < 7 ? "You cannot exchange when the bag holds fewer than seven tiles."
 					: "Click the tiles to put back, then Exchange.");
 			} else {
 				char move[16];
@@ -658,7 +657,7 @@ void GameClick(RBHead *h, Point pt)
 	}
 	if (g->placedN) {
 		SysBeep(10);
-		RBNote(h, "Clear the tiles placed to start somewhere else.");
+		RBNote(h, "Click Clear to start somewhere else.");
 		return;
 	}
 	if (sq == g->start)
@@ -667,8 +666,8 @@ void GameClick(RBHead *h, Point pt)
 		g->start = sq;
 		g->across = 1;
 	}
-	RBNote(h, g->across ? "Across: click tiles in the rack, or type letters." :
-		"Down: click tiles in the rack, or type letters.");
+	RBNote(h, g->across ? "The word goes across. Click tiles in the rack or type letters." :
+		"The word goes down. Click tiles in the rack or type letters.");
 }
 
 void GameKey(RBHead *h, short ch)
