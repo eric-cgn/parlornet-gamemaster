@@ -22,7 +22,7 @@ Each rulebook's own README says how it plays, the messages it sends and how its 
 
 ## What they run on
 
-A Mac Plus or later with System 6.0 or later, and GameMaster 1.0.0. Playing on a parlor also needs MacTCP or Open Transport's TCP/IP. The installer needs System 6.0.3 or later. The rulebooks draw in black and white for the 512 by 342 screen, and they are plain 68000 code, so they run on every Mac that runs GameMaster. The ParlorNet rulebook works only with GameMaster 1.0.0 as it was released: it checks GameMaster's code first, and if the copy differs, the lobby still opens but no game starts from it.
+A Mac Plus or later with System 6.0 or later, and GameMaster 1.0.0. Playing on a parlor also needs MacTCP or Open Transport's TCP/IP. The installer needs System 6.0.3 or later. The rulebooks are plain 68000 code and draw in black and white for the 512 by 342 screen. The ParlorNet rulebook works only with GameMaster 1.0.0 as it was released: it checks GameMaster's code first, and if the copy differs, the lobby still opens but no game starts from it.
 
 ## The ParlorNet server they work with
 
@@ -66,7 +66,7 @@ A push to `main` whose installer version (the one in `rulebooks/installer/rulebo
 
 The rulebooks and the build tools are ParlorNet's own code, under the MIT license; see [LICENSE](LICENSE). Each rulebook's folder has the same license.
 
-The installer is made with EUP, which is under the MIT license too. The installer program inside it carries parts of newlib, Multiversal Interfaces, and the Retro68 and GCC runtimes, and their notices are in the `licences` folder of [EUP's repository](https://github.com/eric-cgn/eup). The game rulebooks page and the game rulebooks' README say the same.
+The installer is made with EUP, which is under the MIT license too. The installer program inside it carries parts of newlib, Multiversal Interfaces, and the Retro68 and GCC runtimes, and their notices are in the `licences` folder of [EUP's repository](https://github.com/eric-cgn/eup).
 
 GameMaster is by Rhys Hollow, with Peter N. Lewis and Quinn. These rulebooks are not affiliated with them and contain none of GameMaster.
 

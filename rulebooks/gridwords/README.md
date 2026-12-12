@@ -1,6 +1,6 @@
 # Grid Words rulebook for GameMaster
 
-A rulebook for GameMaster 1.0.0, the Macintosh game program of 1991, that plays Grid Words, ParlorNet's crossword game, on the 15 by 15 board of `gridwords/1`, for two players ([docs/types/gridwords-1.md](https://github.com/eric-cgn/parlornet/blob/main/docs/types/gridwords-1.md) in the ParlorNet repository). It plays every ruleset of the game. The parlor sends the bonus squares and the letter values of the table's own ruleset, and the rulebook draws what it is sent. Its GMRZ ID string is `Grid Words [ParlorNet]`.
+A rulebook for GameMaster 1.0.0, the Macintosh game program of 1991, that plays Grid Words, ParlorNet's crossword game, on the 15 by 15 board of `gridwords/1`, for two players ([docs/types/gridwords-1.md](https://github.com/eric-cgn/parlornet/blob/main/docs/types/gridwords-1.md) in the ParlorNet repository). It plays every ruleset of the game. The parlor sends the bonus squares and the letter values of the table's own ruleset. Its GMRZ ID string is `Grid Words [ParlorNet]`.
 
 It plays only on a ParlorNet parlor, started from the ParlorNet rulebook's window: the parlor keeps the bag, deals the racks, checks every word against its word list and keeps the score. A game that is not connected to a parlor says so and takes no moves.
 
@@ -14,7 +14,7 @@ The board is on the left. Its bonus squares are labeled 3W and 2W for triple and
 
 To play a word, click the empty square it starts on; a word cannot start on a played square. A small arrow shows the direction, and a second click turns it from across to down. Then click the tiles of your rack in order, or type their letters: only your own tiles go down, each on the next empty square along the line, past the tiles already there. The tiles on the board between, just before and just after your tiles join the word. For a blank, click it (or type a letter you do not hold) and type the letter it stands for. A refusal names the play as the board makes it: "Can't play HEX across from g4: ...". Backspace or a click on a placed tile takes tiles back; **Clear** takes them all back. **Play** sends the word. Once tiles are placed it is the default button, with the heavy outline, and Return or Enter presses it. Until then it is dimmed, and Return does nothing. The parlor answers with the word's points, or with the reason it refuses it, and only then does the word stay on the board.
 
-**Exchange...** marks tiles to put back (click them, then **Exchange**), while the bag holds seven or more. **Pass** passes. **Resign** is a small button at the bottom right of the panel, and it asks for a second click. The scores and the tiles left in the bag are above the rack; the last word played is framed.
+**Exchange...** marks tiles to put back (click them, then **Exchange**), while the bag holds seven or more. **Pass** skips your turn. **Resign** is a small button at the bottom right of the panel, and it asks for a second click. The scores and the tiles left in the bag are above the rack; the last word played is framed.
 
 ## Messages and record
 

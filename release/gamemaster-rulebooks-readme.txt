@@ -66,8 +66,7 @@ Playing
 2. You can take up a game you are already playing in GameMaster, whether you
    started it on the web, by telnet or in GameMaster. Click Resume beside it
    on the Your games tab of the ParlorNet window. The parlor sends the whole
-   position, with the board, your rack or tiles, the scores and whose turn it
-   is, and the game goes on from there.
+   position and the game goes on from there.
 3. Click where you want to move. In Checkers, click the piece and then each
    square it lands on. In Mancala, click one of your pits along the bottom
    row. In Five in a Row, click a point. In Grid Words, click the square
@@ -93,7 +92,7 @@ Playing
    played.
 5. To play Checkers, Mancala or Five in a Row against a friend's Mac with the
    same rulebook, start a new game and use GameMaster's Game > Connect, as
-   with any rulebook. The other Mac checks each move the same way.
+   with any rulebook.
 
 
 The files
@@ -115,7 +114,7 @@ GameMaster
 ----------
 
 GameMaster is by Rhys Hollow, with Peter N. Lewis and Quinn. These rulebooks
-are not affiliated with them and contain none of GameMaster.
+are not affiliated with them.
 
 
 The installer
