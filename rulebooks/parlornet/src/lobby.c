@@ -12,8 +12,8 @@
  *                the invitations the player has, with Accept and Decline
  *   Your games   the player's games being played, with Resume for the games a
  *                rulebook here can take up half way (ParlorNet's own)
- *   All games    open tables where someone waits for a player, with Join, and
- *                other players' games
+ *   All games    open tables where someone is waiting for a player, with Join,
+ *                and other players' games
  *
  * While the window is open the tunnel's hooks are in GameMaster's jump table
  * (tunnel.c), and every game started from the lobby goes through the window's
@@ -122,7 +122,7 @@ typedef struct {
 	char table[10];
 	short game;
 	short seat, turn;           /* YG: this player's seat and the seat to move (-1: not said) */
-	char a[14], b[14];          /* YG: the opponent; WG: who waits; PG: the two players */
+	char a[14], b[14];          /* YG: the opponent; WG: who is waiting; PG: the two players */
 } Row;
 
 static Row gRows[kKinds][kRows], gNewRows[kKinds][kRows];
@@ -500,7 +500,7 @@ static void DrawAllTab(void)
 	for (i = 0; i < n && i < kWaitShown; i++, y += 20) {
 		Row *w = &gRows[rWait][i];
 		strcpy(text, w->a);
-		strcat(text, " waits to play ");
+		strcat(text, " is waiting to play ");
 		strcat(text, gGames[w->game].name);
 		strcat(text, ". Table ");
 		strcat(text, w->table);
