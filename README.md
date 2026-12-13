@@ -66,6 +66,8 @@ A push to `main` whose installer version (the one in `rulebooks/installer/rulebo
 
 The rulebooks and the build tools are ParlorNet's own code, under the MIT license; see [LICENSE](LICENSE). Each rulebook's folder has the same license.
 
+The MIT License covers ParlorNet's code. It doesn't cover the name ParlorNet, its icons or its branding, and OneInAMillion Software keeps all rights to those. If you fork ParlorNet, give it a new name and icon. You can (and are encouraged to) say it's based on ParlorNet.
+
 The installer is made with EUP, which is under the MIT license too. The installer program inside it carries parts of newlib, Multiversal Interfaces, and the Retro68 and GCC runtimes, and their notices are in the `licences` folder of [EUP's repository](https://github.com/eric-cgn/eup).
 
 GameMaster is by Rhys Hollow, with Peter N. Lewis and Quinn. These rulebooks are not affiliated with them and contain none of GameMaster.
